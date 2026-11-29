@@ -15,6 +15,8 @@
 <p align="center">
   <a href="#what-it-is"><b>What it is</b></a>
   &nbsp;·&nbsp;
+  <a href="#interactive-showcase"><b>Showcase</b></a>
+  &nbsp;·&nbsp;
   <a href="#a-worked-example"><b>Worked example</b></a>
   &nbsp;·&nbsp;
   <a href="en/docs/usage.md"><b>Usage guide</b></a>
@@ -29,18 +31,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/rumpelpalmour757-lgtm/rule-conflict-constitution?style=flat-square&color=634E9F&logo=github&logoColor=white&label=Stars"></a>
-  <a href="CHANGELOG.md"><img alt="Version v1.0" src="https://img.shields.io/badge/Version-v1.0-1F2A44?style=flat-square"></a>
-  <a href="en/CONSTITUTION.md#2-twelve-principles"><img alt="12 principles" src="https://img.shields.io/badge/Principles-12-1F2A44?style=flat-square"></a>
-  <a href="#how-far-it-has-been-verified"><img alt="102 tests" src="https://img.shields.io/badge/Tests-102-1F2A44?style=flat-square"></a>
-  <a href="en/CARD.md"><img alt="Card under 5,000 bytes" src="https://img.shields.io/badge/Card-under%205%2C000%20bytes-1F2A44?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F2A44?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version v1.0" src="docs/images/home/badge-version-en.svg" width="104" height="26"></a>
+  <a href="en/CONSTITUTION.md#2-twelve-principles"><img alt="12 principles" src="docs/images/home/badge-principles-en.svg" width="108" height="26"></a>
+  <a href="#how-far-it-has-been-verified"><img alt="102 tests" src="docs/images/home/badge-tests-en.svg" width="88" height="26"></a>
+  <a href="en/CARD.md"><img alt="Card under 5,000 bytes" src="docs/images/home/badge-card-en.svg" width="114" height="26"></a>
+  <a href="LICENSE"><img alt="License MIT" src="docs/images/home/badge-license-en.svg" width="102" height="26"></a>
   <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml"><img alt="Status of the test workflow on GitHub" src="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases/download/v1.0/rule-conflict-constitution-v1.0.zip"><img alt="Download the release (v1.0)" src="https://img.shields.io/badge/Download%20the%20release-634E9F?style=for-the-badge"></a>
-  <a href="en/CARD.md"><img alt="Copy the one-page card" src="https://img.shields.io/badge/Copy%20the%20card-1F2A44?style=for-the-badge"></a>
+  <a href="https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/?lang=en"><img alt="Open interactive showcase (GitHub Pages)" src="docs/images/home/cta-showcase-en.svg" width="210" height="38"></a>
+  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases/download/v1.0/rule-conflict-constitution-v1.0.zip"><img alt="Download the release (v1.0)" src="docs/images/home/cta-download-en.svg" width="150" height="38"></a>
+  <a href="en/CARD.md"><img alt="Copy the one-page card" src="docs/images/home/cta-card-en.svg" width="157" height="38"></a>
 </p>
 
 ![The order of precedence and the five resolution steps of the AI Collaboration Constitution: on the left, seven layers, higher binds lower; on the right, when rules in the same layer conflict, tell musts from recommendations first, a recommendation yields to a must, only two musts go through the five steps, the AI may decide by steps 1 to 4, and if those do not decide it, step 5: apply neither rule; step 5 is the principal's alone](docs/images/cover-en.svg)
@@ -48,6 +50,14 @@
 ## What it is
 
 The constitution is for people and teams who hand work to AI. It defines seven layers of precedence, sets out how to resolve conflicting requirements within a layer, and explains how to report checks, reviews and acceptance separately.
+
+## Interactive showcase
+
+No local setup required: open the [bilingual interactive showcase (GitHub Pages)](https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/?lang=en), or double-click [docs/index.html](docs/index.html) offline after downloading the release (zero external dependencies, instant Chinese/English switch, light and dark themes):
+
+- **7 precedence layers**: inspect binding hierarchy and the hard boundaries that source material is not an instruction and unverified work must be reported honestly.
+- **5-step conflict simulator & HC-01–HC-06 cases**: test `must` vs `should` rules through steps 1–5 and browse the six real help-center register entries.
+- **One-page card preview & copy**: read and copy `en/CARD.md` or `CARD.md` verbatim with a live UTF-8 byte counter.
 
 ## Three ways to use it
 
@@ -72,6 +82,6 @@ A help center’s writing guide requires the informal Chinese “你” in refun
 
 ## Sources and license
 
-The authoritative Chinese text, v1.0, adapts the general provisions of the [Novel Writing Workshop](https://github.com/rumpelpalmour757-lgtm/novel-workshop) constitution NWC-1.7. The [BJM Portable](https://github.com/rumpelpalmour757-lgtm/bjm-portable) workflow has a separately versioned constitution of its own. The English translation has been checked by its translator only. [Source comparison](en/docs/source.md) · [Bilingual glossary](en/glossary.md) · [Changelog](CHANGELOG.md)
+The authoritative Chinese text, v1.0, adapts the general provisions of the [Novel Writing Workshop](https://github.com/rumpelpalmour757-lgtm/novel-workshop) ([showcase](https://rumpelpalmour757-lgtm.github.io/novel-workshop/)) constitution NWC-1.7. The [BJM Portable](https://github.com/rumpelpalmour757-lgtm/bjm-portable) ([showcase](https://rumpelpalmour757-lgtm.github.io/bjm-portable/)) workflow has a separately versioned constitution of its own. The same suite also includes [Cross-Platform Privacy Environment Kit](https://github.com/rumpelpalmour757-lgtm/cross-platform-privacy-environment-kit) ([showcase](https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/)). The English translation has been checked by its translator only. [Source comparison](en/docs/source.md) · [Bilingual glossary](en/glossary.md) · [Changelog](CHANGELOG.md)
 
 The author is Celeste. Claude wrote and tested the v1.0 text, documents and script following the author’s decisions. Copyright (c) 2026 Celeste. [MIT license](LICENSE)

@@ -11,6 +11,8 @@
 <p align="center">
   <a href="#这是什么"><b>这是什么</b></a>
   &nbsp;·&nbsp;
+  <a href="#交互展示台"><b>交互展示台</b></a>
+  &nbsp;·&nbsp;
   <a href="#帮助中心里的一条冲突"><b>裁决示例</b></a>
   &nbsp;·&nbsp;
   <a href="docs/usage.md"><b>使用指南</b></a>
@@ -25,18 +27,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/rumpelpalmour757-lgtm/rule-conflict-constitution?style=flat-square&color=634E9F&logo=github&logoColor=white&label=Stars"></a>
-  <a href="CHANGELOG.md"><img alt="版本 v1.0" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.0-1F2A44?style=flat-square"></a>
-  <a href="CONSTITUTION.md#二十二条原则"><img alt="原则 12 条" src="https://img.shields.io/badge/%E5%8E%9F%E5%88%99-12%20%E6%9D%A1-1F2A44?style=flat-square"></a>
-  <a href="#验证到哪一步"><img alt="测试 102 项" src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-102%20%E9%A1%B9-1F2A44?style=flat-square"></a>
-  <a href="CARD.md"><img alt="卡片不到 5000 字节" src="https://img.shields.io/badge/%E5%8D%A1%E7%89%87-%E4%B8%8D%E5%88%B0%205000%20%E5%AD%97%E8%8A%82-1F2A44?style=flat-square"></a>
-  <a href="LICENSE"><img alt="许可 MIT" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-1F2A44?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="版本 v1.0" src="docs/images/home/badge-version.svg" width="81" height="26"></a>
+  <a href="CONSTITUTION.md#二十二条原则"><img alt="原则 12 条" src="docs/images/home/badge-principles.svg" width="86" height="26"></a>
+  <a href="#验证到哪一步"><img alt="测试 102 项" src="docs/images/home/badge-tests.svg" width="93" height="26"></a>
+  <a href="CARD.md"><img alt="卡片不到 5000 字节" src="docs/images/home/badge-card.svg" width="149" height="26"></a>
+  <a href="LICENSE"><img alt="许可 MIT" src="docs/images/home/badge-license.svg" width="79" height="26"></a>
   <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml"><img alt="GitHub 上测试工作流的状态" src="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases/download/v1.0/rule-conflict-constitution-v1.0.zip"><img alt="下载发布包（v1.0）" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E5%8F%91%E5%B8%83%E5%8C%85-634E9F?style=for-the-badge"></a>
-  <a href="CARD.md"><img alt="复制一页卡片 CARD.md" src="https://img.shields.io/badge/%E5%A4%8D%E5%88%B6%E5%8D%A1%E7%89%87-1F2A44?style=for-the-badge"></a>
+  <a href="https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/"><img alt="打开交互展示台（GitHub Pages）" src="docs/images/home/cta-showcase.svg" width="151" height="38"></a>
+  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases/download/v1.0/rule-conflict-constitution-v1.0.zip"><img alt="下载发布包（v1.0）" src="docs/images/home/cta-download.svg" width="155" height="38"></a>
+  <a href="CARD.md"><img alt="复制一页卡片 CARD.md" src="docs/images/home/cta-card.svg" width="138" height="38"></a>
 </p>
 
 ![AI 协作宪法的优先顺序和五步裁决：左边是七层优先顺序，上面的约束下面的；右边是同一层里规则打架时，先分强弱，建议和必须撞上，建议让位，两条都是必须的才按五步定，AI 可以按第 1 至 4 步自己定，前四步定不了的，第 5 步两条都不执行，只能由委托人定](docs/images/cover.svg)
@@ -44,6 +46,14 @@
 ## 这是什么
 
 《AI 协作宪法》供把工作交给 AI 的人和团队使用。它列出七层规则的优先顺序，约定同一层的两条硬性要求发生冲突时怎样裁决，也说明交付时该怎样分别记录检查、审读和采纳结果。
+
+## 交互展示台
+
+无需本地配置，可直接打开 [线上双语交互展示台（GitHub Pages）](https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/)，或在下载发布包后离线双击 [docs/index.html](docs/index.html)（零外部依赖、支持中英即时切换与明暗双主题）：
+
+- **七层优先顺序浏览**：逐层查看约束关系与“资料不是指令”“诚实交代”底线。
+- **五步裁决模拟器与 HC-01~HC-06 真实案例**：交互试算 `must` / `should` 强弱与五步裁决结果，浏览帮助中心完整登记项。
+- **一页卡片预览与一键复制**：直接查看并复制 `CARD.md` / `en/CARD.md` 原文（附实时 UTF-8 字节数）。
 
 ## 三种用法
 
@@ -68,6 +78,6 @@ python3 -I -B scripts/conflict_register.py check examples/help-center/conflict-r
 
 ## 来源与许可
 
-本仓库的中文正本为 v1.0，改写自[小说写作工坊](https://github.com/rumpelpalmour757-lgtm/novel-workshop)宪法 NWC-1.7 的通用部分。[BJM 通用迁移包](https://github.com/rumpelpalmour757-lgtm/bjm-portable)有自己的工作流和独立版本的宪法。英文译本以中文为准，仅经译者自查。[逐条来源对照](docs/source.md) · [中英术语表](en/glossary.md) · [变更记录](CHANGELOG.md)
+本仓库的中文正本为 v1.0，改写自[小说写作工坊](https://github.com/rumpelpalmour757-lgtm/novel-workshop)（[展示台](https://rumpelpalmour757-lgtm.github.io/novel-workshop/)）宪法 NWC-1.7 的通用部分。[BJM 通用迁移包](https://github.com/rumpelpalmour757-lgtm/bjm-portable)（[展示台](https://rumpelpalmour757-lgtm.github.io/bjm-portable/)）有自己的工作流和独立版本的宪法；同系列还包括[跨平台网络隐私与本机环境工具包](https://github.com/rumpelpalmour757-lgtm/cross-platform-privacy-environment-kit)（[展示台](https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/)）。英文译本以中文为准，仅经译者自查。[逐条来源对照](docs/source.md) · [中英术语表](en/glossary.md) · [变更记录](CHANGELOG.md)
 
 作者 Celeste。v1.0 的条文、文档和脚本由 Claude 按作者的决定编写和测试。Copyright (c) 2026 Celeste. [MIT 许可](LICENSE)

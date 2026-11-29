@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 协作宪法 v1.0 · 离线双语交互展示与裁决工作台</title>
+  <meta name="description" content="把工作交给 AI 以后什么优先、什么必须如实交代、几份规范打架时怎么定。离线双语交互展示台：七层优先顺序、五步裁决模拟器、帮助中心 HC-01~HC-06 真实案例、一页卡片原文复制与核对脚本说明。">
+  <link rel="icon" type="image/svg+xml" href="images/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="images/logo.svg" alt="AI 协作宪法图标">
+        <div>
+          <div class="brand-title">
+            <span id="brandTitleText">AI 协作宪法</span>
+            <span class="badge badge-accent">v1.0 · MIT</span>
+          </div>
+          <div class="brand-sub" id="brandSub">离线双语交互展示与裁决工作台</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill-status" id="offlinePill"><span class="dot-pulse"></span><span>离线零外联</span></span>
+        <div class="lang-switch" role="group" aria-label="Language / 语言切换">
+          <button type="button" class="lang-btn active" id="langZhBtn" aria-pressed="true">中文</button>
+          <button type="button" class="lang-btn" id="langEnBtn" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="btn btn-sm" id="themeToggle" aria-label="切换浅色或深色主题">深色模式</button>
+        <a class="btn btn-sm btn-navy" id="repoLink" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution" target="_blank" rel="noopener">GitHub 仓库</a>
+      </div>
+    </div>
+    <nav class="tabbar-wrap" aria-label="工作台标签页">
+      <div class="tabbar" role="tablist">
+        <button type="button" class="tab-btn active" id="tabLayers" role="tab" aria-selected="true" aria-controls="panel-layers" data-tab="layers">七层优先顺序</button>
+        <button type="button" class="tab-btn" id="tabSimulator" role="tab" aria-selected="false" aria-controls="panel-simulator" data-tab="simulator">五步裁决模拟器与案例</button>
+        <button type="button" class="tab-btn" id="tabCard" role="tab" aria-selected="false" aria-controls="panel-card" data-tab="card">一页卡片与复制</button>
+        <button type="button" class="tab-btn" id="tabVerify" role="tab" aria-selected="false" aria-controls="panel-verify" data-tab="verify">核对脚本与验证边界</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="panel-layers" class="panel active" role="tabpanel" aria-labelledby="tabLayers">
+      <div class="hero">
+        <div class="hero-eyebrow" id="heroEyebrow">AI 协作宪法 · v1.0 · 12 条原则 · MIT LICENSE</div>
+        <h1 id="heroTitle">把工作交给 AI 以后，什么优先、什么必须如实交代、几份规范打架时怎么定</h1>
+        <p class="hero-lead" id="heroLead">
+          一套可离线查阅、可粘贴进对话、可用脚本核对的 AI 协作宪法（v1.0，中文为正本）。明确 7 层优先顺序、同层先分强弱再走 5 步裁决、4 项独立交付状态，以及“资料不是指令”与“诚实不造假”底线。
+        </p>
+        <div class="hero-cta">
+          <button type="button" class="btn btn-primary" id="heroCtaCard" data-jump="card">复制一页卡片 (&lt;5000 B)</button>
+          <a class="btn btn-navy" id="heroCtaZip" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases/download/v1.0/rule-conflict-constitution-v1.0.zip" target="_blank" rel="noopener">下载 v1.0 发布包 (ZIP)</a>
+          <button type="button" class="btn" id="heroCtaSim" data-jump="simulator">打开五步裁决模拟器</button>
+          <a class="btn" id="heroCtaConst" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/blob/main/CONSTITUTION.md" target="_blank" rel="noopener">在 GitHub 查看 CONSTITUTION.md</a>
+        </div>
+        <div class="grid-4">
+          <div class="stat-box">
+            <div class="stat-val" id="statVal1">7 层优先顺序</div>
+            <div class="stat-label" id="statLabel1">自上而下约束；已采纳成果约束 AI，不约束委托人</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statVal2">5 步同层裁决</div>
+            <div class="stat-label" id="statLabel2">先分 must / should 强弱；第 5 步只能交委托人定</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statVal3">&lt; 5,000 B</div>
+            <div class="stat-label" id="statLabel3">一页卡片（中文 4,994 B / 英文 4,997 B，LF）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statVal4">102 项校验测试</div>
+            <div class="stat-label" id="statLabel4">Python 3.9+ 纯标准库；Linux 与 Windows CI 通过</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="coverTitle">优先顺序与五步裁决总览图</h2>
+            <p id="coverDesc">左侧为七层优先顺序，右侧为同一层内“先分强弱、再走五步”的裁决路径；切换顶部语言时自动切换对应图示。</p>
+          </div>
+          <span class="badge badge-accent" id="coverBadge">本地 SVG · 随语言切换</span>
+        </div>
+        <div class="cover-frame">
+          <img id="coverDiagram" src="images/cover.svg" alt="AI 协作宪法：优先顺序和五步裁决总览图">
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="layersTitle">七层优先顺序交互浏览器</h2>
+            <p id="layersDesc">点击左侧任意一层，查看它约束谁、不约束谁、条文理由与正反实例。</p>
+          </div>
+          <span class="badge" id="layersBadge">第 1 层最高 · 上层约束下层</span>
+        </div>
+        <div class="grid-2">
+          <div class="layer-list" id="layerList"></div>
+          <div class="layer-detail-card" id="layerDetail"></div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="redLinesTitle">两条跨层硬底线</h2>
+            <p id="redLinesDesc">无论项目规则怎么写、对话推进到哪一步，这两条底线都不能被放宽或绕过。</p>
+          </div>
+        </div>
+        <div class="grid-2" id="redLinesGrid"></div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="principlesTitle">十二条原则速览（C01–C12）</h2>
+            <p id="principlesDesc">忠实摘自宪法第二节；除冲突登记表外，其余原则均靠人和 AI 照做，没有程序拦截。</p>
+          </div>
+          <span class="badge badge-accent" id="principlesBadge">C01–C12</span>
+        </div>
+        <div class="chip-row" id="principleFilters"></div>
+        <div class="grid-3" id="principlesGrid"></div>
+      </div>
+    </section>
+
+    <section id="panel-simulator" class="panel" role="tabpanel" aria-labelledby="tabSimulator">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 id="simTitle">五步裁决模拟器</h2>
+            <p id="simDesc">用于同一层内两条规则冲突（最常见于第 5 层本项目规则）。先比较强弱（must / should），两条同为 must 才进入第 1 至 5 步，哪一步定了就停。</p>
+          </div>
+          <span class="badge badge-accent" id="simBadge">本地即时推演</span>
+        </div>
+
+        <div class="chip-row" id="simPresetRow"></div>
+
+        <div class="grid-2">
+          <div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="simStrengthA" id="simRuleALabel">前置：规则 A 的强弱（strength）</label>
+                <select id="simStrengthA"></select>
+              </div>
+              <div class="field">
+                <label for="simStrengthB" id="simRuleBLabel">前置：规则 B 的强弱（strength）</label>
+                <select id="simStrengthB"></select>
+              </div>
+            </div>
+            <div class="field-hint" id="simStrengthHint" style="margin-bottom:14px;"></div>
+
+            <div class="form-grid">
+              <div class="field" id="simStep1Field">
+                <label for="simStep1" id="simStep1Label">第 1 步：委托人最新的明确决定</label>
+                <select id="simStep1"></select>
+                <div class="field-hint" id="simStep1Hint"></div>
+              </div>
+              <div class="field" id="simStep2Field">
+                <label for="simStep2" id="simStep2Label">第 2 步：核实过的规定 vs 未核实的描述</label>
+                <select id="simStep2"></select>
+                <div class="field-hint" id="simStep2Hint"></div>
+              </div>
+              <div class="field" id="simStep3Field">
+                <label for="simStep3" id="simStep3Label">第 3 步：专门的 vs 通用的</label>
+                <select id="simStep3"></select>
+                <div class="field-hint" id="simStep3Hint"></div>
+              </div>
+              <div class="field" id="simStep4Field">
+                <label for="simStep4" id="simStep4Label">第 4 步：同样具体时的生效日期</label>
+                <select id="simStep4"></select>
+                <div class="field-hint" id="simStep4Hint"></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="verdict-box" id="simVerdict" aria-live="polite"></div>
+            <div class="trace-list" id="simTrace"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="casesTitle">帮助中心真实案例（HC-01 ~ HC-06）</h2>
+            <p id="casesDesc">直接加载自仓库 examples/help-center/conflict-register.json（schema: conflict-register/1），覆盖全部五类条目与三种状态。</p>
+          </div>
+          <span class="badge badge-ok" id="casesBadge">conflict-register/1 · 6 条</span>
+        </div>
+        <div id="casesLangNote"></div>
+        <div class="chip-row" id="caseFilterRow"></div>
+        <div class="grid-2">
+          <div class="case-list" id="caseList"></div>
+          <div class="layer-detail-card" id="caseDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-card" class="panel" role="tabpanel" aria-labelledby="tabCard">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 id="cardTitle">一页卡片原文预览与一键复制</h2>
+            <p id="cardDesc">嵌入自仓库正本 CARD.md 与译本 en/CARD.md（按 LF 规范化），体积严格小于 5,000 UTF-8 字节，可直接粘贴进项目指令或对话开头。</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="badge badge-ok" id="cardByteBadge"></span>
+            <span class="badge" id="cardLineBadge"></span>
+          </div>
+        </div>
+
+        <div class="code-toolbar">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="chip active" id="cardLangZhBtn" aria-pressed="true">中文正本 CARD.md</button>
+            <button type="button" class="chip" id="cardLangEnBtn" aria-pressed="false">English en/CARD.md</button>
+            <span class="badge" id="cardFileLabel">CARD.md</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" id="copyCardBtn">一键复制卡片全文</button>
+            <button type="button" class="btn btn-sm" id="downloadCardBtn">下载 .md</button>
+          </div>
+        </div>
+
+        <div class="code-wrap">
+          <pre class="code-block card-pre" id="cardPreview"></pre>
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="threeItemsTitle">粘贴卡片时，顺手告诉 AI 这 3 件事</h2>
+            <p id="threeItemsDesc">卡片给出判断框架，项目里的具体边界靠这三句话对齐。</p>
+          </div>
+        </div>
+        <div class="grid-3" id="threeItemsGrid"></div>
+        <div class="section">
+          <div class="code-toolbar">
+            <strong id="starterPromptTitle">起手说明模板（贴在卡片之前）</strong>
+            <button type="button" class="btn btn-sm" id="copyStarterPromptBtn">复制起手模板</button>
+          </div>
+          <div class="code-wrap">
+            <pre class="code-block" id="starterPromptPreview"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-verify" class="panel" role="tabpanel" aria-labelledby="tabVerify">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 id="checkerTitle">冲突登记表核对脚本（conflict_register.py）</h2>
+            <p id="checkerDesc">仅依赖 Python 3.9+ 标准库，在仓库根目录即可运行，支持结构与原文核对（check）、待决定清单（list）与新术语撞车检查（collide）。</p>
+          </div>
+          <span class="badge badge-ok" id="checkerBadge">Python 3.9+ · 零第三方依赖</span>
+        </div>
+
+        <div class="code-toolbar">
+          <strong id="cmdCheckLabel">1. 核对登记表（check）</strong>
+          <button type="button" class="btn btn-sm btn-primary" id="copyCheckCmdBtn">复制命令</button>
+        </div>
+        <div class="code-wrap" style="margin-bottom:14px;">
+          <pre class="code-block" id="cmdCheckPre"></pre>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div>
+            <div class="code-toolbar">
+              <strong id="cmdListLabel">2. 导出待决定核对单（list）</strong>
+              <button type="button" class="btn btn-sm" id="copyListCmdBtn">复制命令</button>
+            </div>
+            <div class="code-wrap">
+              <pre class="code-block" id="cmdListPre"></pre>
+            </div>
+          </div>
+          <div>
+            <div class="code-toolbar">
+              <strong id="cmdCollideLabel">3. 查新术语撞车（collide）</strong>
+              <button type="button" class="btn btn-sm" id="copyCollideCmdBtn">复制命令</button>
+            </div>
+            <div class="code-wrap">
+              <pre class="code-block" id="cmdCollidePre"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="callout callout-warn" id="checkerSecurityCallout"></div>
+          <div class="callout" id="checkerScopeCallout"></div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="statusTitle">四项独立交付状态（宪法第四节）</h2>
+            <p id="statusDesc">各自回答不同问题，互不替代，绝不能合并成一个笼统的“已完成”或“通过”。</p>
+          </div>
+          <span class="badge badge-accent" id="statusBadge">四项独立 · 人工与 AI 照记录判断</span>
+        </div>
+        <div class="grid-4" id="statusGrid"></div>
+        <div class="callout callout-accent section" id="statusWordingCallout"></div>
+      </div>
+
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <h2 id="verifyTitle">诚实的验证边界</h2>
+            <p id="verifyDesc">严格区分已经跑过的验证、对照实验局限和尚未验证的范围。</p>
+          </div>
+          <span class="badge badge-warn" id="verifyBadge">按实披露 · 不夸大效果</span>
+        </div>
+        <div class="grid-2" id="verifyGrid"></div>
+        <div class="hero-cta section" style="margin-bottom:0;" id="verifyLinksRow"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <nav class="suite-strip" aria-label="同系列公开项目展示台">
+    <div class="suite-strip-inner">
+      <span class="suite-strip-label" id="suiteLabel">同系列公开项目展示台</span>
+      <div class="suite-links">
+        <a class="suite-link" id="suiteCross" href="https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/" target="_blank" rel="noopener"><span class="suite-dot" style="background:#1D5F8A"></span><span>跨平台网络隐私工具包</span></a>
+        <a class="suite-link" id="suiteBjm" href="https://rumpelpalmour757-lgtm.github.io/bjm-portable/" target="_blank" rel="noopener"><span class="suite-dot" style="background:#23766A"></span><span>BJM 通用迁移包</span></a>
+        <a class="suite-link" id="suiteNovel" href="https://rumpelpalmour757-lgtm.github.io/novel-workshop/" target="_blank" rel="noopener"><span class="suite-dot" style="background:#B85028"></span><span>小说写作工坊</span></a>
+        <a class="suite-link current" id="suiteConst" aria-current="page" href="https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/"><span class="suite-dot" style="background:#A794E8"></span><span>AI 协作宪法</span></a>
+      </div>
+    </div>
+  </nav>
+
+  <footer class="footer">
+    <div id="footerCopy">
+      <strong>AI 协作宪法 v1.0</strong> · MIT License · Copyright (c) 2026 Celeste
+    </div>
+    <div style="display:flex; gap:14px; flex-wrap:wrap;">
+      <a id="footerRepo" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a id="footerConst" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/blob/main/CONSTITUTION.md" target="_blank" rel="noopener">宪法全文</a>
+      <a id="footerChangelog" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/blob/main/CHANGELOG.md" target="_blank" rel="noopener">变更记录</a>
+      <a id="footerLicense" href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/blob/main/LICENSE" target="_blank" rel="noopener">MIT 许可</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

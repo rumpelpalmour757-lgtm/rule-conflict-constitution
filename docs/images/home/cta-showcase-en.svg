@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="38" viewBox="0 0 210 38" role="img" aria-label="Open interactive showcase on GitHub Pages">
+  <rect x="0.75" y="0.75" width="208.5" height="36.5" rx="8" fill="#584594" stroke="#816EC4" stroke-width="1.2"/>
+  <g transform="translate(15.9, 11.2)" color="#FFFFFF">
+    <path d="M8 1.8l1.6 3.7 3.7 1.6-3.7 1.6L8 12.4l-1.6-3.7-3.7-1.6 3.7-1.6Z" fill="currentColor"/>
+  </g>
+  <text x="38.9" y="23.6" fill="#FFFFFF" font-family="system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.5" font-weight="600">Interactive Showcase</text>
+</svg>
