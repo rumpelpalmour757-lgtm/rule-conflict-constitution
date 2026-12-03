@@ -73,7 +73,7 @@ python3 -I -B scripts/conflict_register.py check examples/help-center/conflict-r
 
 ## 验证到哪一步
 
-- **登记表脚本。** v1.1 的 111 项测试已在 Windows 11（Python 3.12.10）本地实跑通过（110 通过，1 项因 Windows 命令行原生为 Unicode 按设计跳过）；v1.0 另曾在 Linux（Python 3.9–3.13）及 GitHub CI 上通过 102 项，macOS 尚未验证。可在根目录运行 `python3 -I -B tests/run_tests.py`。[发布时的 CI 结果](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/43740706277) · [最近的测试运行](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
+- **登记表脚本。** v1.1 的 111 项测试已在 GitHub Actions CI 全部通过（Ubuntu 24.04 Python 3.9 与 Ubuntu-latest Python 3.13：111 项全过、0 跳过；Windows-latest Python 3.13 与本机 Windows 11 Python 3.12.10：110 通过，1 项因 Windows 命令行原生为 Unicode 按设计跳过），macOS 尚未验证。可在根目录运行 `python3 -I -B tests/run_tests.py`。[v1.1 CI 运行记录](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/47076993933) · [最近的测试运行](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
 - **AI 是否照规则做。** v1.0 曾用同一模型（Claude）的新实例做了三轮场景测试（第三轮 7 道题无规则对照也全部答对）；v1.1 新增的第四轮 6 道对抗检验题（位置偏见、过时规则、记忆投毒、子代理代签等）尚未跨模型实跑。其他模型和真实项目的效果尚未验证。脚本能核对登记表及其引用的文件，裁决和采纳仍由人和 AI 按条文执行。[场景、方法与各轮结果](docs/scenario-tests.md) · [2026 年参照与行业对照](docs/references.md)
 
 ## 来源与许可

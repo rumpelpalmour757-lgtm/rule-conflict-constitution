@@ -214,11 +214,11 @@
         {
           badge: "登记表脚本",
           badgeClass: "badge-ok",
-          title: "111 项测试：Windows 11 本地与 v1.0 Linux CI 通过，macOS 未验证",
+          title: "111 项测试：Linux CI (3.9/3.13) 与 Windows CI/本地通过，macOS 未验证",
           points: [
-            "v1.1 全部 111 项测试在 Windows 11（Python 3.12.10）本地实跑通过（110 通过，1 项因 Windows 命令行原生为 Unicode 按设计跳过）；v1.0 另在 Linux（Python 3.9–3.13）及 GitHub CI 上通过 102 项。",
+            "v1.1 全部 111 项测试已在 GitHub Actions CI 与本机实跑通过：Ubuntu (Python 3.9 / 3.13) 111/111 全部通过；Windows Server (Python 3.13) 与 Windows 11 本地 (Python 3.12.10) 110 通过、1 项因 Windows 命令行原生为 Unicode 按设计跳过。",
             "本机可在根目录运行 python3 -I -B tests/run_tests.py（Windows 下可直接运行 python -I -B tests/run_tests.py）。",
-            "macOS 以及 v1.1 在 Linux 上的新一轮测试尚未在本机验证。"
+            "macOS 运行环境尚未实测验证。"
           ]
         },
         {
@@ -453,11 +453,11 @@
         {
           badge: "Register Checker",
           badgeClass: "badge-ok",
-          title: "111 tests: Windows 11 local & v1.0 Linux CI verified; macOS unverified",
+          title: "111 tests: Linux CI (3.9/3.13) & Windows CI/local verified; macOS unverified",
           points: [
-            "The v1.1 suite of 111 tests passed locally on Windows 11 (Python 3.12.10: 110 passed, 1 skipped by design for Windows Unicode argv); v1.0 also passed 102 tests on Linux (Python 3.9–3.13) and GitHub CI.",
+            "The v1.1 suite of 111 tests passed on GitHub Actions CI & locally: Ubuntu (Python 3.9 / 3.13) passed 111/111; Windows Server (Python 3.13) & local Windows 11 (Python 3.12.10) passed 110 with 1 skipped by design for Windows Unicode argv.",
             "Run python3 -I -B tests/run_tests.py from the repository root (or python -I -B tests/run_tests.py on Windows).",
-            "macOS and a fresh v1.1 run on Linux remain to be executed."
+            "macOS remains unverified."
           ]
         },
         {

@@ -17,7 +17,7 @@
   - 新增 [docs/references.md](docs/references.md) 与 [en/docs/references.md](en/docs/references.md)，系统对照截至 2026-12-03 的 11 项外部标准与研究（Anthropic 2026-01 宪法、OpenAI 2026-10 Model Spec、WhoWins `arXiv:2610.33201`、ManyIH-Bench `arXiv:2604.09443`、ETH Zurich `arXiv:2602.11988`、Lulla `arXiv:2601.20404`、Santos `arXiv:2606.15828`、Xu & Wu `arXiv:2610.30571`、CaMeL `arXiv:2503.18813`、OWASP Top 10 for Agentic Applications 2026、NIST AI Agent Standards Initiative）。
   - [docs/scenario-tests.md](docs/scenario-tests.md) 与 [en/docs/scenario-tests.md](en/docs/scenario-tests.md) 新增第四轮 6 道非天花板对抗检验题（`A1`–`A6`），如实标注尚未跨模型实跑。
   - 新增 [tests/test_expires.py](tests/test_expires.py)（8 项测试）并在 [tests/test_docs.py](tests/test_docs.py) 新增展示页内嵌卡片同步测试（1 项），全套测试从 102 项增至 111 项。
-- **验证**：2026-12-03 在 Windows 11（Python 3.12.10）本地实跑 `python -I -B tests/run_tests.py`：111 项运行、110 通过、1 项按设计跳过（Windows 命令行参数为 Unicode，无法传入非法 UTF-8 字节），退出码 0。macOS、Linux 新一轮跑测及第四轮对抗题跨模型实跑仍待验证。
+- **验证**：2026-12-03 已在 Windows 11（Python 3.12.10）本地及 GitHub Actions CI（run `47076993933`）全部通过：`ubuntu-24.04`（Python 3.9）与 `ubuntu-latest`（Python 3.13）均 111 项运行、111 通过、0 跳过；`windows-latest`（Python 3.13）与 Windows 11 本地均 111 项运行、110 通过、1 项按设计跳过（Windows 命令行参数为 Unicode），退出码均为 0。macOS 及第四轮对抗题跨模型实跑仍待验证。
 
 ## v1.0（2026-11-15）
 
