@@ -471,7 +471,7 @@ def _check(register_path, texts_root, as_of=None, today=None):
         minimum = 1 if kind == "exception" else 2
         need(isinstance(sides, list) and len(sides) >= minimum,
              "条目 %s：sides 至少要有 %d 项（必须是列表；exception 至少 1 项，别的至少 2 项）" % (iid, minimum))
-        cites_live = cites_known = False
+        cites_live = cites_known = cites_in_force = False
         cited_expired, cited_dated = [], []
         for number, side in enumerate(sides if isinstance(sides, list) else [], 1):
             label = "条目 %s 第 %d 项 sides" % (iid, number)
@@ -488,6 +488,9 @@ def _check(register_path, texts_root, as_of=None, today=None):
                     # 过了临时期限的和被取代的一样，不算现行的来源
                     cites_live = cites_live or (by_id[sid].get("status") != "superseded"
                                                 and sid not in expired_sources)
+                    # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算。
+                    cites_in_force = cites_in_force or (by_id[sid].get("status") == "in_force"
+                                                        and sid not in expired_sources)
                     if sid in expired_sources and sid not in cited_expired:
                         cited_expired.append(sid)
                     if sid in dated_sources and sid not in cited_dated:
@@ -529,7 +532,7 @@ def _check(register_path, texts_root, as_of=None, today=None):
             need(text_of(item.get("meanwhile")), "条目 %s 是 open，要写 meanwhile：定下之前怎么办" % iid)
             need(not item.get("resolution") and not decided,
                  "条目 %s 是 open，却写了 resolution 或 decided_by" % iid)
-            if cited_expired and not cites_live:
+            if cited_expired and not cites_in_force:
                 problems.append("条目 %s 是 open，但引的规则来源里没有现行的（%s 已过临时期限）；"
                                 "过了期限的临时规则不算现行规则，先按现行的规则重核，或关掉这一条"
                                 % (iid, "、".join(cited_expired)))
@@ -545,10 +548,11 @@ def _check(register_path, texts_root, as_of=None, today=None):
             need(text_of(item.get("resolution")), "条目 %s 是 closed，要写 resolution：为什么关掉" % iid)
             if decided is not None:   # closed 可以不写谁定的；写了就照 decided 的规矩核
                 check_decided_by(iid, decided, kind, need, warnings)
-        if status in ("decided", "closed") and isinstance(decided, dict) and decided.get("who") == "ai" \
+        if status == "decided" and isinstance(decided, dict) and decided.get("who") == "ai" \
                 and valid_iso_date(decided.get("when")):
             # AI 定的条目，决定的日期晚于所引临时规则的期限：只比这两个写在登记表里的日期，和核对基准日无关。
-            # 程序看不出那条规则在决定里是赢是输，所以只提醒复核。委托人定的不提醒。
+            # 程序看不出那条规则在决定里是赢是输，所以只提醒复核。委托人定的不提醒；
+            # 关掉的条目（closed）不再据哪条规则办事，也不提醒（规则过期了把条目关掉，正是该做的）。
             for sid in cited_dated:
                 if by_id[sid]["expires"] < decided["when"]:
                     warnings.append("条目 %s 的决定日期（%s）晚于它引用的来源 %s 的临时期限（%s）；"

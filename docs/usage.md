@@ -57,7 +57,7 @@ python3 -I -B scripts/conflict_register.py collide --register examples/help-cent
 
 用在自己的项目上时：
 
-- 每次登记了新条目、换了规则文件的版本，跑一次 `check`，有问题时退出码是 1。有写了 `expires` 的临时规则时，`check` 按运行那一天核它过没过期（加 `--as-of YYYY-MM-DD` 改按指定的一天，结果可重现），输出的 `sources.reference_date` 写明按的是哪一天。临时规则过期本身只在 `warnings` 和 `sources.expired` 里列出，退出码仍是 0；还没定的条目引的规则已经全都过期或被取代的，才算问题，退出码是 1。
+- 每次登记了新条目、换了规则文件的版本，跑一次 `check`，有问题时退出码是 1。有写了 `expires` 的临时规则时，`check` 按运行那一天核它过没过期（加 `--as-of YYYY-MM-DD` 改按指定的一天，结果可重现），输出的 `sources.reference_date` 写明按的是哪一天。临时规则过期本身只在 `warnings` 和 `sources.expired` 里列出，退出码仍是 0；还没定的条目引了过期的规则、而引的规则里已经没有一份现行的（剩下的也是过期的、被取代的，或委托人还没定的），才算问题，退出码是 1。
 - 要委托人定事时，用 `list --status open --markdown` 生成核对单发给委托人。
 - 新规则要定一个叫法前，用 `collide` 查这个词在已采纳的成果里已经怎么用；`complete` 不是 `true` 时，结果不全。
 - 脚本照读登记表点名的任何路径（绝对路径、`../` 开头的都读），`collide` 会把命中的整行写进输出。拿别人给的登记表来跑之前，先看一眼它点名了哪些文件；让 AI 替你跑时也一样。

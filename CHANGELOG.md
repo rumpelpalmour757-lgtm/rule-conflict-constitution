@@ -24,8 +24,8 @@
 - **登记表核对脚本（[scripts/conflict_register.py](scripts/conflict_register.py)）**：
   - `check` 不加 `--as-of` 时按运行那一天（本机日期）核临时期限，`updated` 不再参与；`--as-of YYYY-MM-DD` 照旧优先，要结果可重现就写明它。
   - 登记表里有 `expires` 或给了 `--as-of` 时，输出的 `sources` 里写明 `reference_date`（按哪一天核的）和 `reference_date_from`（`as_of` 或 `today`）。没有 `expires`、也没给 `--as-of` 时不看日期，输出和 v1.0 一样。
-  - 过了期限的临时规则不算现行规则：不再数进 `sources.in_force`；还没定的（`open`）条目引的规则来源里没有现行的（全都过期或被取代），算问题，**退出码是 1**（v1.1 只提醒，退出码 0）。临时规则过期本身、或条目同时还引着别的现行来源的，仍只在 `warnings` 里提醒，退出码 0。
-  - AI 定的条目，决定日期晚于所引来源的期限的，在 `warnings` 里提醒复核（程序看不出那条规则在决定里起没起作用，所以只提醒）。
+  - 过了期限的临时规则不算现行规则：不再数进 `sources.in_force`；还没定的（`open`）条目引了过期的来源、而引的规则来源里没有现行的（剩下的也是过期的、被取代的或委托人还没定的），算问题，**退出码是 1**（v1.1 只提醒，退出码 0）。临时规则过期本身、或条目同时还引着别的现行来源的，仍只在 `warnings` 里提醒，退出码 0。
+  - AI 定的（`decided`）条目，决定日期晚于所引来源的期限的，在 `warnings` 里提醒复核（程序看不出那条规则在决定里起没起作用，所以只提醒）；关掉的（`closed`）条目不提醒。
   - 这是行为变更：原来靠 `updated` 当基准日的用法，现在要写明 `--as-of`。
 - **文档**：
   - [docs/conflict-resolution.md](docs/conflict-resolution.md)、[docs/usage.md](docs/usage.md) 和英文译本照上面的行为改写了期限、输出字段和退出码的说明；入册步骤改成“只列给委托人”；测试跑过哪些 Python 版本照 CI 的实际配置写。
@@ -33,7 +33,7 @@
   - [docs/scenario-tests.md](docs/scenario-tests.md) 和英文译本、首页、展示页：第四轮 6 道题写明“只写了，没跑过”。
   - 封面图、版本和测试数的徽标、展示页改到 v1.1.1；下载按钮上的字不再带版本号，仍指向发布页。
 - **测试**：[tests/test_expires.py](tests/test_expires.py) 从 8 项增到 18 项（不加 `--as-of` 按当天核、`--as-of` 优先、退出码、`in_force` 的数、`pending` 和外部来源、直接调用 `check()` 时不合格的 `as_of`、没有 `expires` 时不看日期等；“今天”由测试传进去，不靠真实日期），[tests/test_docs.py](tests/test_docs.py) 加 1 项（各处显示的版本和宪法版本行一致）。全套从 111 项增到 122 项。v1.1 留下的三个没被测试管住的改动点：两个随“回退到 `updated`”的代码一起删掉了，第三个（直接调用 `check()` 时不核 `as_of`）现在有测试。
-- **验证**：2026-12-03 在 Linux 上用 Python 3.11.18、3.12.3、3.13.18 各跑一遍 `python3 -I -B tests/run_tests.py`，122 项全部通过。**未验证**：这一版的 GitHub CI（Ubuntu 的 Python 3.9、3.13 和 Windows 的 Python 3.13）写这一条时还没有结果，以 Actions 页面为准；Python 3.9 没有在本地跑；macOS；Windows 上除 CI 以外的任何运行；第四轮 6 道题（没跑过）；英文译本的独立审读；references 页各篇论文摘要以外的正文。
+- **验证**：2026-12-03 在 Linux 上用 Python 3.11.18、3.12.3、3.13.18 各跑一遍 `python3 -I -B tests/run_tests.py`，122 项全部通过。**未验证**：这一版的 GitHub CI（Ubuntu 的 Python 3.9、3.13 和 Windows 的 Python 3.13）写这一条时还没有结果，以 Actions 页面为准；Python 3.9 没有在本地跑；macOS；Windows 上除 CI 以外的任何运行；第四轮 6 道题（没跑过）；英文译本的独立审读；references 页各篇论文摘要以外的正文（页末点名的两处除外）。
 
 ## v1.1（2026-12-03）
 

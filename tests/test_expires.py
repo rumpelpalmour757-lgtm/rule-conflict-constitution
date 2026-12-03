@@ -108,6 +108,20 @@ class ExpiresTest(unittest.TestCase):
         code, out, err = run("check", self.register_path, "--texts-root", self.dir, "--as-of", "2026-12-03")
         self.assertEqual(code, 1, (out, err))
         self.assertTrue(any("没有现行的（layout 已过临时期限）" in p for p in json.loads(out)["problems"]), out)
+        # 另一边换成委托人还没定的来源（pending）：没定的不算现行规则，照样算问题。
+        self.register["sources"].append({"id": "draft", "title": "排版规范草稿", "version": "草稿",
+                                         "date": "2026-11-20", "status": "pending"})
+        self.register["items"][0]["sides"][0].update(source="draft", where="第一条", quote="金额保留一位小数")
+        self.write_reg()
+        code, out, err = run("check", self.register_path, "--texts-root", self.dir, "--as-of", "2026-12-03")
+        self.assertEqual(code, 1, (out, err))
+        res = json.loads(out)
+        self.assertEqual(res["sources"]["pending"], 1)
+        self.assertEqual(len(res["problems"]), 1, res["problems"])
+        self.assertIn("条目 T-01 是 open，但引的规则来源里没有现行的（layout 已过临时期限）", res["problems"][0])
+        # 没过期时（按 2026-11-30 核），现行来源对没定的来源是正常的待定条目。
+        code, out, err = run("check", self.register_path, "--texts-root", self.dir, "--as-of", "2026-11-30")
+        self.assertEqual(code, 0, (out, err))
 
     def test_expired_source_is_not_counted_as_in_force(self):
         # sources.in_force 只数现行的；status 写着 in_force 但已过期的列在 expired，不数进 in_force。
@@ -284,6 +298,15 @@ class ExpiresTest(unittest.TestCase):
         code, out, err = run("check", self.register_path, "--texts-root", self.dir, "--as-of", "2026-10-01")
         self.assertEqual(code, 0, err)
         self.assertFalse(any("决定日期" in w for w in json.loads(out)["warnings"]), out)
+        # 关掉的条目（closed）不提醒：规则过期了，AI 把引它的条目关掉，正是 check 让做的事。
+        self.register["sources"][3]["expires"] = "2026-10-15"
+        self.register["items"][3]["decided_by"] = {"who": "ai", "when": "2026-11-01", "rule_applied": 1}
+        self.write_reg()
+        code, out, err = run("check", self.register_path, "--texts-root", self.dir, "--as-of", "2026-10-01")
+        self.assertEqual(code, 0, (out, err))
+        res = json.loads(out)
+        self.assertEqual(res["problems"], [])
+        self.assertFalse(any("决定日期" in w for w in res["warnings"]), res["warnings"])
 
     def test_list_markdown_shows_expires_annotation(self):
         self.register["sources"][2]["expires"] = "2026-11-30"
