@@ -58,7 +58,8 @@ class CommandLine(unittest.TestCase):
                 names.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
                 names.add(node.module.split(".")[0])
-        allowed = {"argparse", "codecs", "difflib", "hashlib", "json", "math", "pathlib", "re", "stat", "sys"}
+        allowed = {"argparse", "codecs", "datetime", "difflib", "hashlib", "json", "math", "pathlib", "re", "stat",
+                   "sys"}
         self.assertLessEqual(names, allowed, names - allowed)
 
     def test_the_wording_is_the_general_one(self):

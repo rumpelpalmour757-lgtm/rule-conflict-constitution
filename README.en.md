@@ -31,9 +31,9 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version v1.0" src="docs/images/home/badge-version-en.svg" width="104" height="26"></a>
+  <a href="CHANGELOG.md"><img alt="Version v1.1" src="docs/images/home/badge-version-en.svg" width="104" height="26"></a>
   <a href="en/CONSTITUTION.md#2-twelve-principles"><img alt="12 principles" src="docs/images/home/badge-principles-en.svg" width="108" height="26"></a>
-  <a href="#how-far-it-has-been-verified"><img alt="102 tests" src="docs/images/home/badge-tests-en.svg" width="88" height="26"></a>
+  <a href="#how-far-it-has-been-verified"><img alt="111 tests" src="docs/images/home/badge-tests-en.svg" width="88" height="26"></a>
   <a href="en/CARD.md"><img alt="Card under 5,000 bytes" src="docs/images/home/badge-card-en.svg" width="114" height="26"></a>
   <a href="LICENSE"><img alt="License MIT" src="docs/images/home/badge-license-en.svg" width="102" height="26"></a>
   <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml"><img alt="Status of the test workflow on GitHub" src="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml/badge.svg"></a>
@@ -41,7 +41,7 @@
 
 <p align="center">
   <a href="https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/?lang=en"><img alt="Open interactive showcase (GitHub Pages)" src="docs/images/home/cta-showcase-en.svg" width="210" height="38"></a>
-  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases/download/v1.0/rule-conflict-constitution-v1.0.zip"><img alt="Download the release (v1.0)" src="docs/images/home/cta-download-en.svg" width="150" height="38"></a>
+  <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/releases"><img alt="Go to GitHub Releases" src="docs/images/home/cta-download-en.svg" width="150" height="38"></a>
   <a href="en/CARD.md"><img alt="Copy the one-page card" src="docs/images/home/cta-card-en.svg" width="157" height="38"></a>
 </p>
 
@@ -77,11 +77,11 @@ A help center’s writing guide requires the informal Chinese “你” in refun
 
 ## How far it has been verified
 
-- **Register checker.** The v1.0 suite passed 102 tests on Linux. Windows coverage comes from GitHub CI. macOS remains unverified. Run `python3 -I -B tests/run_tests.py` from the repository root to check your copy. [CI results at release](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/43740706277) · [Recent test runs](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
-- **AI adherence.** The author ran three rounds of scenarios using fresh instances of the same model (Claude). On all seven new questions in the third round, the control also answered correctly without being given the rules. Results on other models and on real projects remain unverified. The script checks the register against the files it cites. People and the AI apply the rules and record decisions. [Scenarios, methods and results](en/docs/scenario-tests.md)
+- **Register checker.** The v1.1 suite of 111 tests passed locally on Windows 11 (Python 3.12.10: 110 passed, 1 skipped by design because Windows CLI arguments are Unicode); v1.0 also passed 102 tests on Linux (Python 3.9–3.13) and GitHub CI. macOS remains unverified. Run `python3 -I -B tests/run_tests.py` from the repository root to check your copy. [CI results at release](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/43740706277) · [Recent test runs](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
+- **AI adherence.** In v1.0, fresh instances of the same model (Claude) ran three rounds of scenarios (with all 7 third-round questions also answered correctly without rules); the 6 new Round 4 adversarial holdout questions for v1.1 (position bias, stale rules, memory poisoning, subagent sign-off, etc.) have not yet been run across models. Results on other models and on real projects remain unverified. The script checks the register against the files it cites. People and the AI apply the rules and record decisions. [Scenarios, methods and results](en/docs/scenario-tests.md) · [2026 References & context](en/docs/references.md)
 
 ## Sources and license
 
-The authoritative Chinese text, v1.0, adapts the general provisions of the [Novel Writing Workshop](https://github.com/rumpelpalmour757-lgtm/novel-workshop) ([showcase](https://rumpelpalmour757-lgtm.github.io/novel-workshop/)) constitution NWC-1.7. The [BJM Portable](https://github.com/rumpelpalmour757-lgtm/bjm-portable) ([showcase](https://rumpelpalmour757-lgtm.github.io/bjm-portable/)) workflow has a separately versioned constitution of its own. The same suite also includes [Cross-Platform Privacy Environment Kit](https://github.com/rumpelpalmour757-lgtm/cross-platform-privacy-environment-kit) ([showcase](https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/)). The English translation has been checked by its translator only. [Source comparison](en/docs/source.md) · [Bilingual glossary](en/glossary.md) · [Changelog](CHANGELOG.md)
+The authoritative Chinese text, v1.1, adapts the general provisions of the [Novel Writing Workshop](https://github.com/rumpelpalmour757-lgtm/novel-workshop) ([showcase](https://rumpelpalmour757-lgtm.github.io/novel-workshop/)) constitution NWC-1.7. The [BJM Portable](https://github.com/rumpelpalmour757-lgtm/bjm-portable) ([showcase](https://rumpelpalmour757-lgtm.github.io/bjm-portable/)) workflow has a separately versioned constitution of its own (`BJM-AIC-1.3`). The same suite also includes [Cross-Platform Privacy Environment Kit](https://github.com/rumpelpalmour757-lgtm/cross-platform-privacy-environment-kit) ([showcase](https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/)). The English translation has been checked by its translator only. [Source comparison](en/docs/source.md) · [References & context](en/docs/references.md) · [Bilingual glossary](en/glossary.md) · [Changelog](CHANGELOG.md)
 
-The author is Celeste. Claude wrote and tested the v1.0 text, documents and script following the author’s decisions. Copyright (c) 2026 Celeste. [MIT license](LICENSE)
+The author is Celeste. Claude wrote and tested the v1.0 text, documents and script following the author’s decisions; v1.1 updates were approved by the author. Copyright (c) 2026 Celeste. [MIT license](LICENSE)

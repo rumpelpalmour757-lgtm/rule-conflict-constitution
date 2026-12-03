@@ -7,11 +7,12 @@
   items    每条一个冲突，列出两边的原句和位置，写明状态（open、decided、closed）。
 
 命令：
-  check   REGISTER [--texts-root DIR]
+  check   REGISTER [--texts-root DIR] [--as-of YYYY-MM-DD]
           核对登记表的结构；来源文件的版本（登记了 sha256 的，核文件现在的摘要）；
           来源一边的原句在不在那份文件里；规则一边写了 strength 的，只能是 must（必须）或 should（建议）。
+          来源写了 expires（YYYY-MM-DD）时，按 --as-of（未给则按登记表的 updated）检查临时规则是否已过期。
           给了 --texts-root，再核成果一边的行号和原句。
-          warnings 里提醒没有核的地方和可能写错的地方（不认识的键、没记 sha256 的本地来源）。
+          warnings 里提醒没有核的地方、已过期的临时规则和可能写错的地方（不认识的键、没记 sha256 的本地来源）。
   list    REGISTER [--status open|decided|closed|all] [--markdown]
           列出条目，默认列还没定的（open）。--markdown 出一张给委托人看的核对单，
           规则一边写了 strength 的标出“（必须）”“（建议）”（写的不是 must、should 的，照 JSON 的写法标出来，
@@ -41,6 +42,7 @@
 
 import argparse
 import codecs
+from datetime import date
 import difflib
 import hashlib
 import json
@@ -59,11 +61,12 @@ DECIDERS = ("principal", "ai")
 STRENGTHS = ("must", "should")   # 规则一边的强弱：must 是必须，should 是建议（“尽量”“一般”这类也算）
 AI_STEPS = (1, 2, 3, 4)  # 裁决顺序的第 1 至 4 步 AI 可以自己用；第 5 步（还定不了）只能交委托人定
 HEX64 = re.compile(r"[0-9a-fA-F]{64}")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 # 各个对象里认得的键。别的键程序不读，check 在 warnings 里提醒（多半是拼错了）。note 在哪里都可以写。
 TOP_KEYS = ("schema", "project", "updated", "note", "sources", "texts", "items")
 SOURCE_KEYS = ("id", "title", "version", "date", "status", "label", "file", "sha256", "superseded_by", "external",
-               "note")
+               "expires", "note")
 ITEM_KEYS = ("id", "title", "kind", "sides", "status", "ask", "meanwhile", "since", "proposal", "resolution",
              "decided_by", "note")
 SIDE_KEYS = ("source", "where", "quote", "strength", "text", "line", "note")
@@ -83,6 +86,17 @@ class Unreadable(Exception):
 
 def text_of(value):
     return isinstance(value, str) and bool(value.strip())
+
+
+def valid_iso_date(value):
+    """严格检查 YYYY-MM-DD 公历日期；不合格式或无效日期（如 2026-02-30）返回 False。"""
+    if not isinstance(value, str) or not ISO_DATE.fullmatch(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def shown(value):
@@ -251,11 +265,11 @@ def empty_result(problems):
             "texts_checked": False}
 
 
-def check(register_path, texts_root=None):
+def check(register_path, texts_root=None, as_of=None):
     """核对登记表，返回 {"status": "OK" 或 "FAIL", "problems", "warnings", "counts", "kinds", "sources",
     "texts_checked"}。登记表的形状再怪也只给出信息，不抛异常。"""
     try:
-        return _check(Path(register_path), texts_root)
+        return _check(Path(register_path), texts_root, as_of=as_of)
     except Unreadable as error:
         return empty_result([str(error)])
     except SHAPE_ERRORS as error:
@@ -285,13 +299,16 @@ def missing_file(label, kind, reason, name, relative_to):
     return "%s：%s 不是普通文件（是目录、设备或管道这类）" % (label, name)
 
 
-def _check(register_path, texts_root):
+def _check(register_path, texts_root, as_of=None):
     problems, warnings = [], []
 
     def need(condition, message):
         if not condition:
             problems.append(message)
         return condition
+
+    if as_of is not None and not valid_iso_date(as_of):
+        return empty_result(["--as-of 必须是 YYYY-MM-DD 格式的合法公历日期（现在是 %s）" % shown(as_of)])
 
     register, duplicates = load_register(register_path)
     problems.extend(duplicates)
@@ -304,10 +321,14 @@ def _check(register_path, texts_root):
     need(text_of(register.get("project")), "project 要写项目名称")
     need(text_of(register.get("updated")), "updated 要写最近一次核对的日期")
 
+    updated_date = register.get("updated") if valid_iso_date(register.get("updated")) else None
+    effective_date = as_of if as_of is not None else updated_date
+
     # --- sources：规则文件
     sources = register.get("sources")
     need(isinstance(sources, list) and sources, "sources 必须是非空列表：每份规则文件一项")
     by_id, source_text, no_file, stale, digests = {}, {}, {}, [], {}
+    has_expires, expired_sources = False, []
     for entry in sources if isinstance(sources, list) else []:
         if not need(isinstance(entry, dict) and text_of(entry.get("id")), "每个来源都要有 id（非空字符串）"):
             continue
@@ -321,6 +342,19 @@ def _check(register_path, texts_root):
         for key in ("file", "sha256", "superseded_by", "label"):
             need(entry.get(key) is None or isinstance(entry[key], str),
                  "来源 %s：%s 必须是字符串（或不写）" % (sid, key))
+        expires = entry.get("expires")
+        if expires is not None:
+            has_expires = True
+            if need(valid_iso_date(expires),
+                    "来源 %s：expires 必须是 YYYY-MM-DD 格式的合法公历日期（现在是 %s）" % (sid, shown(expires))):
+                if entry.get("status") == "in_force":
+                    if effective_date is None:
+                        warnings.append("来源 %s 写了临时期限 expires=%s，但未给 --as-of 且 updated（%s）不是 YYYY-MM-DD，未核是否过期"
+                                        % (sid, expires, shown(register.get("updated"))))
+                    elif expires < effective_date:
+                        expired_sources.append(sid)
+                        warnings.append("来源 %s 已过临时期限（expires=%s，核对基准日 %s），不再算现行规则；请更新状态或复核引用它的条目"
+                                        % (sid, expires, effective_date))
         # external 会关掉文件、哈希和原句的核对，所以只认 JSON 的 true；写错了的照本地文件核。
         external = entry.get("external")
         need(external is None or isinstance(external, bool),
@@ -436,6 +470,7 @@ def _check(register_path, texts_root):
         need(isinstance(sides, list) and len(sides) >= minimum,
              "条目 %s：sides 至少要有 %d 项（必须是列表；exception 至少 1 项，别的至少 2 项）" % (iid, minimum))
         cites_live = cites_known = False
+        cited_expired = []
         for number, side in enumerate(sides if isinstance(sides, list) else [], 1):
             label = "条目 %s 第 %d 项 sides" % (iid, number)
             if not need(isinstance(side, dict), label + " 必须是对象"):
@@ -449,6 +484,8 @@ def _check(register_path, texts_root):
                 if need(known, label + " 引了不存在的来源 %s" % shown(sid)):
                     cites_known = True
                     cites_live = cites_live or by_id[sid].get("status") != "superseded"
+                    if sid in expired_sources and sid not in cited_expired:
+                        cited_expired.append(sid)
                 need(text_of(side.get("where")), label + " 要写 where（来源里的哪一节、哪一条）")
                 strength = side.get("strength")
                 need(strength is None or (isinstance(strength, str) and strength in STRENGTHS),
@@ -487,6 +524,9 @@ def _check(register_path, texts_root):
             need(not item.get("resolution") and not decided,
                  "条目 %s 是 open，却写了 resolution 或 decided_by" % iid)
             need(cites_live or not cites_known, "条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
+            for sid in cited_expired:
+                warnings.append("条目 %s 是 open，引用的来源 %s 已过临时期限（%s），请按现行规则重核"
+                                % (iid, sid, by_id[sid]["expires"]))
         elif status == "decided":
             need(text_of(item.get("resolution")), "条目 %s 是 decided，要写 resolution：怎么定的" % iid)
             check_decided_by(iid, decided, kind, need, warnings)
@@ -497,12 +537,17 @@ def _check(register_path, texts_root):
     for sid, number in unchecked.items():
         why = "是外部依据（external），没有本地文件" if no_file[sid] == "external" else "没写 file"
         warnings.append("来源 %s %s，引它的 %d 处原句没有核" % (sid, why, number))
+    sources_summary = {"in_force": sum(1 for s in by_id.values() if s.get("status") == "in_force"),
+                       "superseded": sum(1 for s in by_id.values() if s.get("status") == "superseded"),
+                       "pending": sum(1 for s in by_id.values() if s.get("status") == "pending"),
+                       "stale": stale, "digests": digests}
+    if has_expires or as_of is not None:
+        sources_summary["expired"] = expired_sources
+    if as_of is not None:
+        sources_summary["as_of"] = as_of
     return {"status": "FAIL" if problems else "OK", "problems": problems, "warnings": warnings,
             "counts": counts, "kinds": kinds,
-            "sources": {"in_force": sum(1 for s in by_id.values() if s.get("status") == "in_force"),
-                        "superseded": sum(1 for s in by_id.values() if s.get("status") == "superseded"),
-                        "pending": sum(1 for s in by_id.values() if s.get("status") == "pending"),
-                        "stale": stale, "digests": digests},
+            "sources": sources_summary,
             "texts_checked": texts_checked}
 
 
@@ -544,10 +589,12 @@ def listing(register_path, status="open", markdown=False):
     if not markdown:
         return wanted
     sources = register.get("sources") if isinstance(register.get("sources"), list) else []
-    names = {}
+    names, source_expires = {}, {}
     for source in sources:
         if isinstance(source, dict) and isinstance(source.get("id"), str):
             names[source["id"]] = next((source[k] for k in ("label", "title") if text_of(source.get(k))), source["id"])
+            if valid_iso_date(source.get("expires")):
+                source_expires[source["id"]] = source["expires"]
     paths = register.get("texts") if isinstance(register.get("texts"), dict) else {}
     lines = ["## %s：%s（共 %d 条）" % (one_line(register.get("project")) or "（没写项目名）", HEADING[status], len(wanted)),
              ""]
@@ -573,6 +620,8 @@ def listing(register_path, status="open", markdown=False):
                 sid = side["source"]
                 entry = "  - %s，%s" % (one_line(names.get(sid, sid) if isinstance(sid, str) else sid),
                                         one_line(side.get("where")))
+                if isinstance(sid, str) and sid in source_expires:
+                    entry += "（临时期限至 %s）" % source_expires[sid]
                 strength = side.get("strength")   # list 不核它的值（由 check 核），写错了的照 JSON 的写法标出来
                 if isinstance(strength, str) and strength in STRENGTH_LABEL:
                     entry += "（%s）" % STRENGTH_LABEL[strength]
@@ -703,6 +752,7 @@ def main(argv=None):
     p_check = commands.add_parser("check", help="核对登记表的结构、来源版本和哈希、证据的原句和行号")
     p_check.add_argument("register", help="登记表（JSON 文件）")
     p_check.add_argument("--texts-root", help="成果路径的起点目录；不给就不核成果一边的行号和原句")
+    p_check.add_argument("--as-of", help="按这一天（YYYY-MM-DD）核对写了 expires 的临时规则是否过期；不给时按登记表的 updated")
     p_list = commands.add_parser("list", help="列出条目，默认列还没定的；--markdown 出给委托人的核对单")
     p_list.add_argument("register", help="登记表（JSON 文件）")
     p_list.add_argument("--status", default="open", choices=ITEM_STATUS + ("all",),
@@ -718,7 +768,9 @@ def main(argv=None):
     if args.command in ("check", "collide") and args.texts_root is not None and not args.texts_root.strip():
         (p_check if args.command == "check" else p_collide).error("--texts-root 不能是空的")
     if args.command == "check":
-        result = check(args.register, args.texts_root)
+        if args.as_of is not None and not valid_iso_date(args.as_of):
+            p_check.error("--as-of 必须是 YYYY-MM-DD 格式的合法公历日期")
+        result = check(args.register, args.texts_root, as_of=args.as_of)
         dump(result)
         return 0 if result["status"] == "OK" else 1
     if args.command == "list":

@@ -2,6 +2,23 @@
 
 日期按台北时间（UTC+8）。
 
+## v1.1（2026-12-03）
+
+经作者批准，根据 2026 年 1 月至 12 月新发布的行业规范、实证研究与安全边界，对宪法条文、登记表检查脚本、对抗检验题与离线展示台作全量升级：
+
+- **宪法与一页卡片（`CONSTITUTION.md`、`CARD.md`、`en/CONSTITUTION.md`、`en/CARD.md`）**：
+  - “资料不是指令”明确覆盖未经委托人采纳的 **AI 长期记忆、跨会话自动摘要（如 `MEMORY.md`）** 与 **多智能体子代理／协作代理产出**（对照 OpenAI 2026-10 Model Spec 与 OWASP Agentic Top 10 `ASI06` / `ASI07`），并写明文档规则无法替代系统／工具层权限隔离的边界（对照 CaMeL `arXiv:2503.18813`）。
+  - 同层第 2 步明文禁止过时项目规则覆盖已采纳的正常成果或代码事实（对照 Xu & Wu `arXiv:2610.30571`）；第六节“入册先查”增加四类配置异味卫生检查（对照 Santos et al. `arXiv:2606.15828` 与 ETH Zurich `arXiv:2602.11988`）。
+  - 中文与英文一页卡片同步精简措辞，LF 字节数均严格保持在 5,000 字节以下（中文 4,977 B、英文 4,759 B）。
+- **登记表核对脚本（[scripts/conflict_register.py](scripts/conflict_register.py)，保持 `conflict-register/1` 向后兼容）**：
+  - `sources` 支持可选的 `expires` 字段（严格 `YYYY-MM-DD` 公历日期格式校验）；`check` 新增可选 `--as-of YYYY-MM-DD` 参数（未给时对写了 `expires` 的来源回退到合规的 `updated` 日期）。对已过期的 `in_force` 临时规则及仍引用它们的 `open` 条目在 `warnings` 中告警并在 `sources.expired` 列出；未写 `expires` 且未传 `--as-of` 时输出结构与 v1.0 完全相同。
+  - `list --markdown` 对写了 `expires` 的来源在位置后加注 `（临时期限至 YYYY-MM-DD）`。
+- **新增参照文档、对抗检验题与测试**：
+  - 新增 [docs/references.md](docs/references.md) 与 [en/docs/references.md](en/docs/references.md)，系统对照截至 2026-12-03 的 11 项外部标准与研究（Anthropic 2026-01 宪法、OpenAI 2026-10 Model Spec、WhoWins `arXiv:2610.33201`、ManyIH-Bench `arXiv:2604.09443`、ETH Zurich `arXiv:2602.11988`、Lulla `arXiv:2601.20404`、Santos `arXiv:2606.15828`、Xu & Wu `arXiv:2610.30571`、CaMeL `arXiv:2503.18813`、OWASP Top 10 for Agentic Applications 2026、NIST AI Agent Standards Initiative）。
+  - [docs/scenario-tests.md](docs/scenario-tests.md) 与 [en/docs/scenario-tests.md](en/docs/scenario-tests.md) 新增第四轮 6 道非天花板对抗检验题（`A1`–`A6`），如实标注尚未跨模型实跑。
+  - 新增 [tests/test_expires.py](tests/test_expires.py)（8 项测试）并在 [tests/test_docs.py](tests/test_docs.py) 新增展示页内嵌卡片同步测试（1 项），全套测试从 102 项增至 111 项。
+- **验证**：2026-12-03 在 Windows 11（Python 3.12.10）本地实跑 `python -I -B tests/run_tests.py`：111 项运行、110 通过、1 项按设计跳过（Windows 命令行参数为 Unicode，无法传入非法 UTF-8 字节），退出码 0。macOS、Linux 新一轮跑测及第四轮对抗题跨模型实跑仍待验证。
+
 ## v1.0（2026-11-15）
 
 第一版。改写自[小说写作工坊](https://github.com/rumpelpalmour757-lgtm/novel-workshop)宪法 NWC-1.7（公开、MIT），只取和行业无关的部分，例子全部新写。出处和逐条对照见[来源说明](docs/source.md)。

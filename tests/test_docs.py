@@ -88,6 +88,19 @@ class CardAndSteps(unittest.TestCase):
                 data = (support.REPO / name).read_bytes().replace(b"\r\n", b"\n")
                 self.assertLess(len(data), 5000)
 
+    def test_showcase_embedded_cards_match_card_files(self):
+        import json as _json
+        app_js = (support.REPO / "docs" / "app.js").read_text(encoding="utf-8")
+        for var_name, rel_path in (("CARD_TEXT_ZH", "CARD.md"), ("CARD_TEXT_EN", "en/CARD.md")):
+            with self.subTest(var_name=var_name):
+                prefix = f"  const {var_name} = "
+                matches = [line for line in app_js.splitlines() if line.startswith(prefix)]
+                self.assertEqual(len(matches), 1, var_name)
+                literal = matches[0][len(prefix):].rstrip(";")
+                embedded = _json.loads(literal)
+                disk = (support.REPO / rel_path).read_text(encoding="utf-8").replace("\r\n", "\n")
+                self.assertEqual(embedded, disk)
+
     def test_the_five_steps_keep_their_numbers(self):
         # 登记表里 AI 定的条目写 rule_applied 1 至 4，第 5 步只能由委托人定；脚本认的是这个编号。
         steps = ("委托人最新的明确决定", "核实过的规定胜过没核实的描述", "专门的胜过通用的", "同样具体的，日期新的胜过旧的",
