@@ -62,7 +62,7 @@ python3 -I -B scripts/conflict_register.py collide --register examples/help-cent
 - 新规则要定一个叫法前，用 `collide` 查这个词在已采纳的成果里已经怎么用；`complete` 不是 `true` 时，结果不全。
 - 脚本照读登记表点名的任何路径（绝对路径、`../` 开头的都读），`collide` 会把命中的整行写进输出。拿别人给的登记表来跑之前，先看一眼它点名了哪些文件；让 AI 替你跑时也一样。
 
-每个命令的参数、输出和退出码见[规则打架时怎么定](conflict-resolution.md)最后一节；2026 年行业与实证对照见[参照与行业对照](references.md)。测试和脚本在 Linux、GitHub CI（windows-latest、Python 3.13）以及 Windows 11 本地（Python 3.12）跑过；macOS 没有验证过。Windows 上命令里的 `python3` 可能要换成 `py` 或 `python`。这个仓库在 GitHub 上配了持续集成，只跑本仓库自己的测试，不核你项目里的登记表；要在你的项目里提交前自动跑 `check`，得自己配。
+每个命令的参数、输出和退出码见[规则打架时怎么定](conflict-resolution.md)最后一节；2026 年行业与实证对照见[参照与行业对照](references.md)。测试在 Linux 上和 GitHub CI（Ubuntu 的 Python 3.9、3.13，windows-latest 的 Python 3.13）上跑；每一版实际跑到哪一步见[变更记录](../CHANGELOG.md)。v1.1 写过“在 Windows 11 本地（Python 3.12）跑过”，仓库里没有这次运行的记录，未重新验证；macOS 没有验证过。Windows 上命令里的 `python3` 可能要换成 `py` 或 `python`。这个仓库在 GitHub 上配了持续集成，只跑本仓库自己的测试，不核你项目里的登记表；要在你的项目里提交前自动跑 `check`，得自己配。
 
 ## 怎样放规范文件和登记表
 

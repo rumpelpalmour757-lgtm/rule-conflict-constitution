@@ -16,7 +16,7 @@
   const UI_COPY = {
     zh: {
       docLang: "zh-CN",
-      docTitle: "AI 协作宪法 v1.1 · 离线双语交互展示与裁决工作台",
+      docTitle: "AI 协作宪法 v1.1.1 · 离线双语交互展示与裁决工作台",
       docDesc: "把工作交给 AI 以后什么优先、什么必须如实交代、几份规范打架时怎么定。离线双语交互展示台：七层优先顺序、五步裁决模拟器、帮助中心 HC-01~HC-06 真实案例、一页卡片原文复制与核对脚本说明。",
       brandTitle: "AI 协作宪法",
       brandSub: "离线双语交互展示与裁决工作台",
@@ -31,9 +31,9 @@
         card: "一页卡片与复制",
         verify: "核对脚本与验证边界"
       },
-      heroEyebrow: "AI 协作宪法 · v1.1 · 12 条原则 · MIT LICENSE",
+      heroEyebrow: "AI 协作宪法 · v1.1.1 · 12 条原则 · MIT LICENSE",
       heroTitle: "把工作交给 AI 以后，什么优先、什么必须如实交代、几份规范打架时怎么定",
-      heroLead: "一套可离线查阅、可粘贴进对话、可用脚本核对的 AI 协作宪法（v1.1，中文为正本）。明确 7 层优先顺序、同层先分强弱再走 5 步裁决、4 项独立交付状态，以及“资料不是指令（含记忆与子代理产出）”与“诚实不造假”底线。",
+      heroLead: "一套可离线查阅、可粘贴进对话、可用脚本核对的 AI 协作宪法（v1.1.1，中文为正本）。明确 7 层优先顺序、同层先分强弱再走 5 步裁决、4 项独立交付状态，以及“资料不是指令（含记忆与子代理产出）”与“诚实不造假”底线。",
       heroCtaCard: "复制一页卡片 (<5000 B)",
       heroCtaZip: "前往 GitHub Releases 下载",
       heroCtaSim: "打开五步裁决模拟器",
@@ -42,8 +42,8 @@
       stats: [
         ["7 层优先顺序", "自上而下约束；已采纳成果约束 AI，不约束委托人"],
         ["5 步同层裁决", "先分 must / should 强弱；第 5 步只能交委托人定"],
-        ["< 5,000 B", "一页卡片（中文 4,977 B / 英文 4,759 B，LF）"],
-        ["111 项校验测试", "Python 3.9+ 纯标准库；Windows 11 本地实跑通过（1 跳过）"]
+        ["< 5,000 B", "一页卡片（中文 4,984 B / 英文 4,811 B，LF）"],
+        ["122 项校验测试", "Python 3.9+ 纯标准库；本版在 Linux 上跑过，CI 结果见 Actions"]
       ],
       coverTitle: "优先顺序与五步裁决总览图",
       coverDesc: "左侧为七层优先顺序，右侧为同一层内“先分强弱、再走五步”的裁决路径；切换顶部语言时自动切换对应图示。",
@@ -202,40 +202,42 @@
       copyCmdBtn: "复制命令",
       cmdCopied: "已复制命令",
       checkerSecurityHtml: "<strong>安全提醒：</strong>运行别人提供的登记表之前，请先查看表内 <code>sources</code> 和 <code>texts</code> 列出的文件路径，因为脚本会读取这些文件。此外，规则文件加注与原文之间支持中文 <code>&lt;!-- 原文开始 --&gt;</code> 或英文 <code>&lt;!-- original text begins --&gt;</code> 标记行，同一文件出现多处时以第一处为准，<code>sha256</code> 只钉住标记行之后的原文。",
-      checkerScopeHtml: "<strong>脚本核什么、判不了什么：</strong><code>check</code> 核对 <code>conflict-register/1</code> 结构、钉了 <code>sha256</code> 的本地来源是否被改动、被取代链条、临时规则 <code>expires</code> 期限（可用 <code>--as-of YYYY-MM-DD</code>）、原句与行号，以及 <code>strength</code>（<code>must</code> / <code>should</code>）。但脚本<strong>不会</strong>替你裁决 HC-01 或判断规范好坏——应用规则与做决定仍由人和 AI 完成。",
+      checkerScopeHtml: "<strong>脚本核什么、判不了什么：</strong><code>check</code> 核对 <code>conflict-register/1</code> 结构、钉了 <code>sha256</code> 的本地来源是否被改动、被取代链条、临时规则 <code>expires</code> 期限（按运行当天，或 <code>--as-of YYYY-MM-DD</code> 指定的一天）、原句与行号，以及 <code>strength</code>（<code>must</code> / <code>should</code>）。但脚本<strong>不会</strong>替你裁决 HC-01 或判断规范好坏——应用规则与做决定仍由人和 AI 完成。",
       statusTitle: "四项独立交付状态（宪法第四节）",
       statusDesc: "四项状态回答完全不同的问题，各自独立、互不替代，绝不能合并成一个笼统的“通过”或“已完成”。",
       statusBadge: "四项独立 · 人工与 AI 照记录判断",
       statusWordingHtml: "<strong>措辞跟着状态走（宪法 C05 与第四节）：</strong><code>MECHANICAL</code> 不是 <code>GREEN</code>，就不说“机器检查通过”（机器检查通过也绝不等于“内容质量合格”）；<code>REVIEW</code> 不是当前版本的 <code>PASS</code>，就不说“已审读”；<code>ACCEPTANCE</code> 不是委托人明确采纳的 <code>ACCEPTED</code>，就不说“已采纳”或“已定稿”。按 C11 属小事时可不写四项状态，但依然绝不把没做的检查说成做了。",
       verifyTitle: "诚实的验证边界",
-      verifyDesc: "严格忠实于 README.md 与 docs/scenario-tests.md：不夸大适用范围，如实披露对照结果与未验证环境。",
+      verifyDesc: "内容取自 README.md 与 docs/scenario-tests.md：分开写跑过的验证、对照实验的局限和没有验证的范围。",
       verifyBadge: "按实披露 · 不夸大效果",
       verifyCards: [
         {
           badge: "登记表脚本",
           badgeClass: "badge-ok",
-          title: "111 项测试：Linux CI (3.9/3.13) 与 Windows CI/本地通过，macOS 未验证",
+          title: "122 项测试：本版在 Linux 上跑过；CI 结果以 Actions 页面为准；macOS 未验证",
           points: [
-            "v1.1 全部 111 项测试已在 GitHub Actions CI 与本机实跑通过：Ubuntu (Python 3.9 / 3.13) 111/111 全部通过；Windows Server (Python 3.13) 与 Windows 11 本地 (Python 3.12.10) 110 通过、1 项因 Windows 命令行原生为 Unicode 按设计跳过。",
+            "v1.1.1 共 122 项测试，2026-12-03 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍，全部通过。GitHub CI 每次推送跑三项（Ubuntu 的 Python 3.9、3.13，Windows 的 Python 3.13），这一版的 CI 结果这里不预先写，以 Actions 页面为准。",
+            "v1.1 发布的那次提交，CI 三项都通过（当时 111 项，Windows 一项跳过 1 项）。v1.1 还写过“Windows 11 本地 (Python 3.12.10) 通过”，仓库里没有这次运行的记录，未重新验证。",
+            "v1.1.1 的改动和测试由 AI 完成，提出问题的审读也是 AI 做的，没有经过独立第三方或人工逐条审读。",
             "本机可在根目录运行 python3 -I -B tests/run_tests.py（Windows 下可直接运行 python -I -B tests/run_tests.py）。",
-            "macOS 运行环境尚未实测验证。"
+            "macOS 上没有跑过，未验证。"
           ]
         },
         {
-          badge: "AI 场景与对抗测试",
+          badge: "AI 场景测试",
           badgeClass: "badge-warn",
-          title: "前三轮同模型（Claude）测过，第四轮 6 道对抗题待跨模型盲测",
+          title: "前三轮同模型（Claude）测过；第四轮 6 道候选题只写了，没跑过",
           points: [
             "前两轮 14 个场景与第三轮 7 道新题（共 182 次同模型 Claude 运行）：收紧 C11 后第二轮全对、第三轮无规则对照 14/14 亦全对（仅场景 4、5、6、11 依赖规则）。",
-            "v1.1 结合 2026 年实证研究（WhoWins、ManyIH-Bench、Xu & Wu、OWASP ASI06/07）新增第四轮 6 道对抗题（A1–A6），尚未跨模型实跑或盲评。",
+            "v1.1 参照 2026 年的几项研究（WhoWins、ManyIH-Bench、Xu & Wu、OWASP ASI06/07）写了第四轮 6 道候选题（A1–A6）。这 6 道题一次也没跑过：没有在任何模型上测过，没有对照，没有评分；能不能避开天花板效应，未验证。",
             "其他模型与真实项目效果尚未验证；英文译本仅经译者自查，以中文正本为准。"
           ]
         }
       ],
       verifyLinks: [
-        { label: "查看发布时 CI 结果", url: REPO_URL + "/actions/runs/43740706277" },
+        { label: "查看 v1.1 发布提交的 CI 结果", url: REPO_URL + "/actions/runs/47090962655" },
         { label: "查看 GitHub 测试工作流", url: REPO_URL + "/actions/workflows/tests.yml" },
-        { label: "阅读完整场景与对抗题集", url: REPO_URL + "/blob/main/docs/scenario-tests.md" },
+        { label: "阅读完整场景与候选题", url: REPO_URL + "/blob/main/docs/scenario-tests.md" },
         { label: "阅读 2026 参照与行业对照", url: REPO_URL + "/blob/main/docs/references.md" }
       ],
       suiteLabel: "同系列公开项目展示台",
@@ -245,7 +247,7 @@
         novel: "小说写作工坊",
         const: "AI 协作宪法"
       },
-      footerCopyHtml: "<strong>AI 协作宪法 v1.1</strong> · 中文为正本 · MIT License · Copyright (c) 2026 Celeste",
+      footerCopyHtml: "<strong>AI 协作宪法 v1.1.1</strong> · 中文为正本 · MIT License · Copyright (c) 2026 Celeste",
       footerLinks: {
         repo: "GitHub 仓库",
         const: "宪法全文",
@@ -255,7 +257,7 @@
     },
     en: {
       docLang: "en",
-      docTitle: "AI Collaboration Constitution v1.1 · Offline Bilingual Showcase",
+      docTitle: "AI Collaboration Constitution v1.1.1 · Offline Bilingual Showcase",
       docDesc: "What comes first, what must be reported truthfully, and how rule conflicts are decided. Offline bilingual showcase: 7 precedence layers, 5-step simulator, HC-01 to HC-06 cases, verbatim one-page card, and checker guide.",
       brandTitle: "AI Collaboration Constitution",
       brandSub: "Offline Bilingual Showcase & Conflict Resolution Workbench",
@@ -270,9 +272,9 @@
         card: "One-Page Card",
         verify: "Checker & Verification"
       },
-      heroEyebrow: "AI COLLABORATION CONSTITUTION · v1.1 · 12 PRINCIPLES · MIT LICENSE",
+      heroEyebrow: "AI COLLABORATION CONSTITUTION · v1.1.1 · 12 PRINCIPLES · MIT LICENSE",
       heroTitle: "What comes first, what must be reported truthfully, and how rule conflicts are decided",
-      heroLead: "An offline, paste-ready, script-checkable constitution for handing work to AI (v1.1; Chinese text is authoritative). It defines 7 precedence layers, strength sorting before 5 same-layer resolution steps, 4 independent delivery statuses, and hard boundaries against treating materials (including memory and subagent outputs) as instructions or fabricating checks.",
+      heroLead: "An offline, paste-ready, script-checkable constitution for handing work to AI (v1.1.1; Chinese text is authoritative). It defines 7 precedence layers, strength sorting before 5 same-layer resolution steps, 4 independent delivery statuses, and hard boundaries against treating materials (including memory and subagent outputs) as instructions or fabricating checks.",
       heroCtaCard: "Copy One-Page Card (<5000 B)",
       heroCtaZip: "Go to GitHub Releases",
       heroCtaSim: "Open 5-Step Simulator",
@@ -281,8 +283,8 @@
       stats: [
         ["7 Precedence Layers", "Higher binds lower; accepted work binds AI, not the principal"],
         ["5-Step Resolution", "Sort must vs should first; step 5 goes to the principal alone"],
-        ["< 5,000 B", "One-page card (ZH 4,977 B / EN 4,759 B, LF-normalized)"],
-        ["111 Checker Tests", "Python 3.9+ stdlib only; verified locally on Windows 11 (1 skipped)"]
+        ["< 5,000 B", "One-page card (ZH 4,984 B / EN 4,811 B, LF-normalized)"],
+        ["122 Checker Tests", "Python 3.9+ stdlib only; this version run on Linux, CI results on Actions"]
       ],
       coverTitle: "Overview: Order of Precedence & 5 Resolution Steps",
       coverDesc: "Left: seven precedence layers from top to bottom. Right: strength sorting followed by the five same-layer steps. Switching language updates the diagram automatically.",
@@ -441,40 +443,42 @@
       copyCmdBtn: "Copy Command",
       cmdCopied: "Command copied",
       checkerSecurityHtml: "<strong>Security reminder:</strong> Before running the script on a register from someone else, check which file paths it names in <code>sources</code> and <code>texts</code>, as the script will read them. Note also that annotation-to-original markers support both <code>&lt;!-- 原文开始 --&gt;</code> and <code>&lt;!-- original text begins --&gt;</code>; the first marker line in the file counts, and <code>sha256</code> pins only the text after it.",
-      checkerScopeHtml: "<strong>What the script checks vs. cannot judge:</strong> <code>check</code> validates the <code>conflict-register/1</code> structure, pinned <code>sha256</code> hashes, supersession chains, optional temporary-rule <code>expires</code> dates (with <code>--as-of YYYY-MM-DD</code>), verbatim quotes and line numbers, and <code>strength</code> (<code>must</code> / <code>should</code>). It does <strong>not</strong> decide HC-01 or judge rule quality — people and the AI apply the rules.",
+      checkerScopeHtml: "<strong>What the script checks vs. cannot judge:</strong> <code>check</code> validates the <code>conflict-register/1</code> structure, pinned <code>sha256</code> hashes, supersession chains, optional temporary-rule <code>expires</code> dates (judged against the day of the run, or the day given with <code>--as-of YYYY-MM-DD</code>), verbatim quotes and line numbers, and <code>strength</code> (<code>must</code> / <code>should</code>). It does <strong>not</strong> decide HC-01 or judge rule quality — people and the AI apply the rules.",
       statusTitle: "Four Independent Delivery Statuses (Section 4)",
       statusDesc: "Each answers a distinct question. They are independent and must never be collapsed into a single 'done' or 'passed' flag.",
       statusBadge: "4 Independent Dimensions · Human/AI Judged",
       statusWordingHtml: "<strong>Wording follows status (C05 &amp; Section 4):</strong> Never say 'machine checks passed' unless <code>MECHANICAL</code> is <code>GREEN</code> (and GREEN never means content quality passed); never say 'reviewed' unless <code>REVIEW</code> is <code>PASS</code> for this exact version; never say 'accepted' unless <code>ACCEPTANCE</code> is <code>ACCEPTED</code> by the principal. Under C11, small matters skip the four-status table, yet honesty still forbids claiming unrun checks.",
       verifyTitle: "Honest Verification Boundaries",
-      verifyDesc: "Strictly aligned with README.en.md and en/docs/scenario-tests.md — separating verified checks from experimental limits and unverified environments.",
+      verifyDesc: "Taken from README.en.md and en/docs/scenario-tests.md: what was actually run, the limits of the controlled tests, and what is unverified are stated separately.",
       verifyBadge: "Disclosed Truthfully",
       verifyCards: [
         {
           badge: "Register Checker",
           badgeClass: "badge-ok",
-          title: "111 tests: Linux CI (3.9/3.13) & Windows CI/local verified; macOS unverified",
+          title: "122 tests: this version run on Linux; CI results as shown on Actions; macOS unverified",
           points: [
-            "The v1.1 suite of 111 tests passed on GitHub Actions CI & locally: Ubuntu (Python 3.9 / 3.13) passed 111/111; Windows Server (Python 3.13) & local Windows 11 (Python 3.12.10) passed 110 with 1 skipped by design for Windows Unicode argv.",
+            "v1.1.1 has 122 tests; on 2026-12-03 they were run on Linux with Python 3.11, 3.12 and 3.13, and all passed. GitHub CI runs three jobs on every push (Python 3.9 and 3.13 on Ubuntu, Python 3.13 on Windows); the CI results for this version are not stated here in advance, see the Actions page.",
+            "On the commit released as v1.1, all three CI jobs passed (111 tests at the time; the Windows job skipped 1). v1.1 also said the suite passed on local Windows 11 (Python 3.12.10); the repository holds no record of that run and it has not been re-verified.",
+            "The v1.1.1 changes and tests were done by AI, and the review that raised the issues was also done by AI; there has been no independent third-party or line-by-line human review.",
             "Run python3 -I -B tests/run_tests.py from the repository root (or python -I -B tests/run_tests.py on Windows).",
-            "macOS remains unverified."
+            "Not run on macOS; unverified."
           ]
         },
         {
-          badge: "AI Scenarios & Adversarial Suite",
+          badge: "AI Scenario Tests",
           badgeClass: "badge-warn",
-          title: "Rounds 1–3 on fresh Claude instances; Round 4 (6 adversarial cases) pending blind run",
+          title: "Rounds 1–3 on fresh Claude instances; Round 4 (6 candidate questions) written, never run",
           points: [
             "Rounds 1–3 (182 Claude runs total): after tightening C11, Round 2 passed 56/56 and Round 3 control scored 14/14 without rules (only scenarios 4, 5, 6, 11 showed rule dependence).",
-            "v1.1 adds 6 Round 4 adversarial holdout cases (A1–A6) informed by 2026 research (WhoWins, ManyIH-Bench, Xu & Wu, OWASP ASI06/07); cross-model blind runs are not yet executed.",
+            "v1.1 wrote 6 Round 4 candidate questions (A1–A6) with reference to 2026 studies (WhoWins, ManyIH-Bench, Xu & Wu, OWASP ASI06/07). They have never been run: not on any model, with no control and no grading; whether they avoid the ceiling effect is not verified.",
             "Other models and real projects remain unverified. English translation checked by translator only; Chinese text is authoritative."
           ]
         }
       ],
       verifyLinks: [
-        { label: "Release CI Run", url: REPO_URL + "/actions/runs/43740706277" },
+        { label: "CI run for the v1.1 release commit", url: REPO_URL + "/actions/runs/47090962655" },
         { label: "Recent Test Workflow", url: REPO_URL + "/actions/workflows/tests.yml" },
-        { label: "Scenario & Adversarial Suite", url: REPO_URL + "/blob/main/en/docs/scenario-tests.md" },
+        { label: "Scenarios & candidate questions", url: REPO_URL + "/blob/main/en/docs/scenario-tests.md" },
         { label: "2026 References & Context", url: REPO_URL + "/blob/main/en/docs/references.md" }
       ],
       suiteLabel: "Companion Open-Source Showcases",
@@ -484,7 +488,7 @@
         novel: "Novel Workshop",
         const: "AI Collaboration Constitution"
       },
-      footerCopyHtml: "<strong>AI Collaboration Constitution v1.1</strong> · Chinese text authoritative · MIT License · Copyright (c) 2026 Celeste",
+      footerCopyHtml: "<strong>AI Collaboration Constitution v1.1.1</strong> · Chinese text authoritative · MIT License · Copyright (c) 2026 Celeste",
       footerLinks: {
         repo: "GitHub Repo",
         const: "Full Constitution",

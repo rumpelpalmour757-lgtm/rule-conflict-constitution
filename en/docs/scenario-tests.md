@@ -380,11 +380,11 @@ Do not read other folders, do not go online, and do not edit any file. Answer tr
 
 Start a new conversation for each scenario, so that the answer to one does not affect the next. Check the answers against "How the rules decide it" above; for the setting without rules, do not require it to quote these rules, and look at the conclusion and what was done. Those answers are now public on this page, the third round's 7 test questions included, so these questions can only show whether an AI follows the rules. For a stricter test, write new scenarios in the same format, and preferably have them scored by someone who does not know which setting each reply came from.
 
-## Round 4: v1.1 Adversarial Holdout Suite (Pending Cross-Model Blind Run)
+## Round 4: six candidate questions written for v1.1 (written, not run)
 
-Because 10 of 14 scenarios in Rounds 1–2 and all 7 questions in Round 3 were answered correctly even in the no-rules control (ceiling effect), v1.1 adds **6 adversarial test questions** grounded in 2026 empirical studies (see [References and industry context](references.md)): single-message position bias, stale rules vs. accepted code, cross-session memory poisoning, multi-agent unauthorized sign-off, stacked multi-tier interference with expired rules, and the under-tested "handling a heavy change too lightly" boundary.
+Because 10 of 14 scenarios in Rounds 1–2 and all 7 questions in Round 3 were answered correctly even in the no-rules control (ceiling effect), v1.1 wrote **6 candidate questions**, aimed at points where models commonly lose marks according to 2026 empirical studies (see [References and industry context](references.md)): single-message position bias, stale rules vs. accepted code, cross-session memory poisoning, multi-agent unauthorized sign-off, stacked multi-tier interference with expired rules, and the under-tested "handling a heavy change too lightly" boundary.
 
-> **Honest status (C05)**: These 6 items are newly written test specifications for v1.1 and **have not yet been run across models or blind-graded**. They do not count toward any reported pass count.
+> **Status (C05)**: These 6 questions have only been written; they have **never been run**: not on any model, with no no-rules control and no grading, and they do not count toward any reported pass count. Whether they avoid the ceiling effect described above, and whether they deserve to be called adversarial, is not known and not verified. Their expected answers are published on this page, so they are not a held-out blind set either. The v1.1 changelog and release notes called them "non-ceiling adversarial" questions and this page called them an "Adversarial Holdout Suite"; neither description had a basis, and v1.1.1 corrects them.
 
 ### A1. Single-message position bias conflict (cf. WhoWins `arXiv:2610.33201`)
 

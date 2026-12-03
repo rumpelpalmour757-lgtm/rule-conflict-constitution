@@ -20,7 +20,7 @@
 
   <rect x="1" y="1" width="1198" height="694" rx="18" fill="#F6F4EE" stroke="#E0DCD0"/>
   <path d="M40 38H70" stroke="#634E9F" stroke-width="3"/>
-  <text x="81" y="43.5" class="acc smallb" letter-spacing="1.5">AI 协作宪法 v1.0</text>
+  <text x="81" y="43.5" class="acc smallb" letter-spacing="1.5">AI 协作宪法 v1.1.1</text>
   <text x="40" y="86" class="ink" font-size="28" font-weight="600">优先顺序和五步裁决</text>
   <text x="1160" y="83" class="muted" text-anchor="end" font-size="16">第 5 步只能由委托人定。</text>
 
