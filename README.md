@@ -27,9 +27,9 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="版本 v1.1" src="docs/images/home/badge-version.svg" width="81" height="26"></a>
+  <a href="CHANGELOG.md"><img alt="版本 v1.1.1" src="docs/images/home/badge-version.svg" width="91" height="26"></a>
   <a href="CONSTITUTION.md#二十二条原则"><img alt="原则 12 条" src="docs/images/home/badge-principles.svg" width="86" height="26"></a>
-  <a href="#验证到哪一步"><img alt="测试 111 项" src="docs/images/home/badge-tests.svg" width="93" height="26"></a>
+  <a href="#验证到哪一步"><img alt="测试 122 项" src="docs/images/home/badge-tests.svg" width="93" height="26"></a>
   <a href="CARD.md"><img alt="卡片不到 5000 字节" src="docs/images/home/badge-card.svg" width="149" height="26"></a>
   <a href="LICENSE"><img alt="许可 MIT" src="docs/images/home/badge-license.svg" width="79" height="26"></a>
   <a href="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml"><img alt="GitHub 上测试工作流的状态" src="https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml/badge.svg"></a>
@@ -73,11 +73,11 @@ python3 -I -B scripts/conflict_register.py check examples/help-center/conflict-r
 
 ## 验证到哪一步
 
-- **登记表脚本。** v1.1 的 111 项测试已在 GitHub Actions CI 全部通过（Ubuntu 24.04 Python 3.9 与 Ubuntu-latest Python 3.13：111 项全过、0 跳过；Windows-latest Python 3.13 与本机 Windows 11 Python 3.12.10：110 通过，1 项因 Windows 命令行原生为 Unicode 按设计跳过），macOS 尚未验证。可在根目录运行 `python3 -I -B tests/run_tests.py`。[v1.1 CI 运行记录](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/47076993933) · [最近的测试运行](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
-- **AI 是否照规则做。** v1.0 曾用同一模型（Claude）的新实例做了三轮场景测试（第三轮 7 道题无规则对照也全部答对）；v1.1 新增的第四轮 6 道对抗检验题（位置偏见、过时规则、记忆投毒、子代理代签等）尚未跨模型实跑。其他模型和真实项目的效果尚未验证。脚本能核对登记表及其引用的文件，裁决和采纳仍由人和 AI 按条文执行。[场景、方法与各轮结果](docs/scenario-tests.md) · [2026 年参照与行业对照](docs/references.md)
+- **登记表脚本。** v1.1.1 共 122 项测试，2026-12-03 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍，全部通过。GitHub CI 每次推送跑三项（Ubuntu 24.04 的 Python 3.9、Ubuntu-latest 的 Python 3.13、Windows-latest 的 Python 3.13）；v1.1.1 的 CI 结果这里不预先写，以“最近的测试运行”为准。v1.1 发布的那次提交，CI 三项都通过（当时 111 项；Windows 一项跳过 1 项）。v1.1 还写过“本机 Windows 11、Python 3.12.10 通过”，仓库里没有这次运行的记录，未重新验证。macOS 尚未验证。可在根目录运行 `python3 -I -B tests/run_tests.py`。[v1.1 CI 运行记录](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/47090962655) · [最近的测试运行](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
+- **AI 是否照规则做。** v1.0 曾用同一模型（Claude）的新实例做了三轮场景测试（第三轮 7 道题无规则对照也全部答对）；v1.1 新写的第四轮 6 道候选题（位置偏见、过时规则、记忆投毒、子代理代签等）只是写出来了，一次也没跑过。其他模型和真实项目的效果尚未验证。脚本能核对登记表及其引用的文件，裁决和采纳仍由人和 AI 按条文执行。[场景、方法与各轮结果](docs/scenario-tests.md) · [2026 年参照与行业对照](docs/references.md)
 
 ## 来源与许可
 
-本仓库的中文正本为 v1.1，改写自[小说写作工坊](https://github.com/rumpelpalmour757-lgtm/novel-workshop)（[展示台](https://rumpelpalmour757-lgtm.github.io/novel-workshop/)）宪法 NWC-1.7 的通用部分。[BJM 通用迁移包](https://github.com/rumpelpalmour757-lgtm/bjm-portable)（[展示台](https://rumpelpalmour757-lgtm.github.io/bjm-portable/)）有自己的工作流和独立版本的宪法（`BJM-AIC-1.3`）；同系列还包括[跨平台网络隐私与本机环境工具包](https://github.com/rumpelpalmour757-lgtm/cross-platform-privacy-environment-kit)（[展示台](https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/)）。英文译本以中文为准，仅经译者自查。[逐条来源对照](docs/source.md) · [参照与行业对照](docs/references.md) · [中英术语表](en/glossary.md) · [变更记录](CHANGELOG.md)
+本仓库的中文正本为 v1.1.1，改写自[小说写作工坊](https://github.com/rumpelpalmour757-lgtm/novel-workshop)（[展示台](https://rumpelpalmour757-lgtm.github.io/novel-workshop/)）宪法 NWC-1.7 的通用部分。[BJM 通用迁移包](https://github.com/rumpelpalmour757-lgtm/bjm-portable)（[展示台](https://rumpelpalmour757-lgtm.github.io/bjm-portable/)）有自己的工作流和独立版本的宪法（`BJM-AIC-1.3`）；同系列还包括[跨平台网络隐私与本机环境工具包](https://github.com/rumpelpalmour757-lgtm/cross-platform-privacy-environment-kit)（[展示台](https://rumpelpalmour757-lgtm.github.io/cross-platform-privacy-environment-kit/)）。英文译本以中文为准，仅经译者自查。[逐条来源对照](docs/source.md) · [参照与行业对照](docs/references.md) · [中英术语表](en/glossary.md) · [变更记录](CHANGELOG.md)
 
-作者 Celeste。v1.0 的条文、文档和脚本由 Claude 按作者的决定编写和测试，v1.1 由作者确认后继续修订与扩展。Copyright (c) 2026 Celeste. [MIT 许可](LICENSE)
+作者 Celeste。v1.0 的条文、文档和脚本由 Claude 按作者的决定编写和测试。v1.1 是在 v1.0 上的修订与扩展；v1.1 的内容作者是否逐项确认过，仓库里没有记录。v1.1.1 更正 v1.1 的若干说法和行为，更正的方向经作者同意，改动由 AI 编写和测试，没有经过独立第三方审读。Copyright (c) 2026 Celeste. [MIT 许可](LICENSE)

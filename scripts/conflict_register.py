@@ -10,9 +10,12 @@
   check   REGISTER [--texts-root DIR] [--as-of YYYY-MM-DD]
           核对登记表的结构；来源文件的版本（登记了 sha256 的，核文件现在的摘要）；
           来源一边的原句在不在那份文件里；规则一边写了 strength 的，只能是 must（必须）或 should（建议）。
-          来源写了 expires（YYYY-MM-DD）时，按 --as-of（未给则按登记表的 updated）检查临时规则是否已过期。
+          来源写了 expires（YYYY-MM-DD）时，按 --as-of 检查临时规则是否已过期；未给 --as-of 就按运行这一天
+          （本机日期）。用的是哪一天、从哪来，写在 sources.reference_date 和 reference_date_from。
+          过了期限的不再算现行规则：open 条目引的规则来源要是全都被取代或已过期，算问题（退出码 1）。
           给了 --texts-root，再核成果一边的行号和原句。
           warnings 里提醒没有核的地方、已过期的临时规则和可能写错的地方（不认识的键、没记 sha256 的本地来源）。
+          登记表里没有 expires、也没给 --as-of 时不看日期，输出和日期无关。
   list    REGISTER [--status open|decided|closed|all] [--markdown]
           列出条目，默认列还没定的（open）。--markdown 出一张给委托人看的核对单，
           规则一边写了 strength 的标出“（必须）”“（建议）”（写的不是 must、should 的，照 JSON 的写法标出来，
@@ -265,11 +268,12 @@ def empty_result(problems):
             "texts_checked": False}
 
 
-def check(register_path, texts_root=None, as_of=None):
+def check(register_path, texts_root=None, as_of=None, today=None):
     """核对登记表，返回 {"status": "OK" 或 "FAIL", "problems", "warnings", "counts", "kinds", "sources",
-    "texts_checked"}。登记表的形状再怪也只给出信息，不抛异常。"""
+    "texts_checked"}。登记表的形状再怪也只给出信息，不抛异常。
+    as_of 是核临时期限的基准日（YYYY-MM-DD）；不给就用 today（一个 datetime.date，不给时取本机今天的日期）。"""
     try:
-        return _check(Path(register_path), texts_root, as_of=as_of)
+        return _check(Path(register_path), texts_root, as_of=as_of, today=today)
     except Unreadable as error:
         return empty_result([str(error)])
     except SHAPE_ERRORS as error:
@@ -299,7 +303,7 @@ def missing_file(label, kind, reason, name, relative_to):
     return "%s：%s 不是普通文件（是目录、设备或管道这类）" % (label, name)
 
 
-def _check(register_path, texts_root, as_of=None):
+def _check(register_path, texts_root, as_of=None, today=None):
     problems, warnings = [], []
 
     def need(condition, message):
@@ -321,14 +325,14 @@ def _check(register_path, texts_root, as_of=None):
     need(text_of(register.get("project")), "project 要写项目名称")
     need(text_of(register.get("updated")), "updated 要写最近一次核对的日期")
 
-    updated_date = register.get("updated") if valid_iso_date(register.get("updated")) else None
-    effective_date = as_of if as_of is not None else updated_date
+    # 核临时期限的基准日：给了 --as-of 用它，没给用运行这一天。登记表的 updated 不参与。
+    effective_date = as_of if as_of is not None else (today or date.today()).isoformat()
 
     # --- sources：规则文件
     sources = register.get("sources")
     need(isinstance(sources, list) and sources, "sources 必须是非空列表：每份规则文件一项")
     by_id, source_text, no_file, stale, digests = {}, {}, {}, [], {}
-    has_expires, expired_sources = False, []
+    has_expires, expired_sources, dated_sources = False, [], []
     for entry in sources if isinstance(sources, list) else []:
         if not need(isinstance(entry, dict) and text_of(entry.get("id")), "每个来源都要有 id（非空字符串）"):
             continue
@@ -348,10 +352,8 @@ def _check(register_path, texts_root, as_of=None):
             if need(valid_iso_date(expires),
                     "来源 %s：expires 必须是 YYYY-MM-DD 格式的合法公历日期（现在是 %s）" % (sid, shown(expires))):
                 if entry.get("status") == "in_force":
-                    if effective_date is None:
-                        warnings.append("来源 %s 写了临时期限 expires=%s，但未给 --as-of 且 updated（%s）不是 YYYY-MM-DD，未核是否过期"
-                                        % (sid, expires, shown(register.get("updated"))))
-                    elif expires < effective_date:
+                    dated_sources.append(sid)
+                    if expires < effective_date:
                         expired_sources.append(sid)
                         warnings.append("来源 %s 已过临时期限（expires=%s，核对基准日 %s），不再算现行规则；请更新状态或复核引用它的条目"
                                         % (sid, expires, effective_date))
@@ -469,8 +471,8 @@ def _check(register_path, texts_root, as_of=None):
         minimum = 1 if kind == "exception" else 2
         need(isinstance(sides, list) and len(sides) >= minimum,
              "条目 %s：sides 至少要有 %d 项（必须是列表；exception 至少 1 项，别的至少 2 项）" % (iid, minimum))
-        cites_live = cites_known = False
-        cited_expired = []
+        cites_live = cites_known = cites_in_force = False
+        cited_expired, cited_dated = [], []
         for number, side in enumerate(sides if isinstance(sides, list) else [], 1):
             label = "条目 %s 第 %d 项 sides" % (iid, number)
             if not need(isinstance(side, dict), label + " 必须是对象"):
@@ -483,9 +485,16 @@ def _check(register_path, texts_root, as_of=None):
                 known = isinstance(sid, str) and sid in by_id
                 if need(known, label + " 引了不存在的来源 %s" % shown(sid)):
                     cites_known = True
-                    cites_live = cites_live or by_id[sid].get("status") != "superseded"
+                    # 过了临时期限的和被取代的一样，不算现行的来源
+                    cites_live = cites_live or (by_id[sid].get("status") != "superseded"
+                                                and sid not in expired_sources)
+                    # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算。
+                    cites_in_force = cites_in_force or (by_id[sid].get("status") == "in_force"
+                                                        and sid not in expired_sources)
                     if sid in expired_sources and sid not in cited_expired:
                         cited_expired.append(sid)
+                    if sid in dated_sources and sid not in cited_dated:
+                        cited_dated.append(sid)
                 need(text_of(side.get("where")), label + " 要写 where（来源里的哪一节、哪一条）")
                 strength = side.get("strength")
                 need(strength is None or (isinstance(strength, str) and strength in STRENGTHS),
@@ -523,10 +532,15 @@ def _check(register_path, texts_root, as_of=None):
             need(text_of(item.get("meanwhile")), "条目 %s 是 open，要写 meanwhile：定下之前怎么办" % iid)
             need(not item.get("resolution") and not decided,
                  "条目 %s 是 open，却写了 resolution 或 decided_by" % iid)
-            need(cites_live or not cites_known, "条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
-            for sid in cited_expired:
-                warnings.append("条目 %s 是 open，引用的来源 %s 已过临时期限（%s），请按现行规则重核"
-                                % (iid, sid, by_id[sid]["expires"]))
+            if cited_expired and not cites_in_force:
+                problems.append("条目 %s 是 open，但引的规则来源里没有现行的（%s 已过临时期限）；"
+                                "过了期限的临时规则不算现行规则，先按现行的规则重核，或关掉这一条"
+                                % (iid, "、".join(cited_expired)))
+            else:
+                need(cites_live or not cites_known, "条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
+                for sid in cited_expired:
+                    warnings.append("条目 %s 是 open，引用的来源 %s 已过临时期限（%s），请按现行规则重核"
+                                    % (iid, sid, by_id[sid]["expires"]))
         elif status == "decided":
             need(text_of(item.get("resolution")), "条目 %s 是 decided，要写 resolution：怎么定的" % iid)
             check_decided_by(iid, decided, kind, need, warnings)
@@ -534,15 +548,30 @@ def _check(register_path, texts_root, as_of=None):
             need(text_of(item.get("resolution")), "条目 %s 是 closed，要写 resolution：为什么关掉" % iid)
             if decided is not None:   # closed 可以不写谁定的；写了就照 decided 的规矩核
                 check_decided_by(iid, decided, kind, need, warnings)
+        if status == "decided" and isinstance(decided, dict) and decided.get("who") == "ai" \
+                and valid_iso_date(decided.get("when")):
+            # AI 定的条目，决定的日期晚于所引临时规则的期限：只比这两个写在登记表里的日期，和核对基准日无关。
+            # 程序看不出那条规则在决定里是赢是输，所以只提醒复核。委托人定的不提醒；
+            # 关掉的条目（closed）不再据哪条规则办事，也不提醒（规则过期了把条目关掉，正是该做的）。
+            for sid in cited_dated:
+                if by_id[sid]["expires"] < decided["when"]:
+                    warnings.append("条目 %s 的决定日期（%s）晚于它引用的来源 %s 的临时期限（%s）；"
+                                    "过了期限的临时规则不算现行规则，请复核这条决定"
+                                    % (iid, decided["when"], sid, by_id[sid]["expires"]))
     for sid, number in unchecked.items():
         why = "是外部依据（external），没有本地文件" if no_file[sid] == "external" else "没写 file"
         warnings.append("来源 %s %s，引它的 %d 处原句没有核" % (sid, why, number))
-    sources_summary = {"in_force": sum(1 for s in by_id.values() if s.get("status") == "in_force"),
+    # in_force 只数现行的：status 写着 in_force 但已过临时期限的不数，列在 expired 里。
+    sources_summary = {"in_force": sum(1 for sid, s in by_id.items()
+                                       if s.get("status") == "in_force" and sid not in expired_sources),
                        "superseded": sum(1 for s in by_id.values() if s.get("status") == "superseded"),
                        "pending": sum(1 for s in by_id.values() if s.get("status") == "pending"),
                        "stale": stale, "digests": digests}
     if has_expires or as_of is not None:
         sources_summary["expired"] = expired_sources
+        # 核期限用的是哪一天、这一天从哪来：as_of 是 --as-of 给的，today 是运行这一天（本机日期）。
+        sources_summary["reference_date"] = effective_date
+        sources_summary["reference_date_from"] = "as_of" if as_of is not None else "today"
     if as_of is not None:
         sources_summary["as_of"] = as_of
     return {"status": "FAIL" if problems else "OK", "problems": problems, "warnings": warnings,
@@ -744,7 +773,8 @@ def dump(value):
     print(json.dumps(value, ensure_ascii=False, indent=1))
 
 
-def main(argv=None):
+def main(argv=None, today=None):
+    """today 只给测试用：没给 --as-of 时拿它当“今天”；平时不传，取本机日期。"""
     utf8_stdio()
     parser = argparse.ArgumentParser(prog="conflict_register.py", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -752,7 +782,8 @@ def main(argv=None):
     p_check = commands.add_parser("check", help="核对登记表的结构、来源版本和哈希、证据的原句和行号")
     p_check.add_argument("register", help="登记表（JSON 文件）")
     p_check.add_argument("--texts-root", help="成果路径的起点目录；不给就不核成果一边的行号和原句")
-    p_check.add_argument("--as-of", help="按这一天（YYYY-MM-DD）核对写了 expires 的临时规则是否过期；不给时按登记表的 updated")
+    p_check.add_argument("--as-of", help="按这一天（YYYY-MM-DD）核对写了 expires 的临时规则是否过期；不给时按运行这一天（本机日期）。"
+                                      "要结果可重现（比如在测试里）就写明这一天")
     p_list = commands.add_parser("list", help="列出条目，默认列还没定的；--markdown 出给委托人的核对单")
     p_list.add_argument("register", help="登记表（JSON 文件）")
     p_list.add_argument("--status", default="open", choices=ITEM_STATUS + ("all",),
@@ -770,7 +801,7 @@ def main(argv=None):
     if args.command == "check":
         if args.as_of is not None and not valid_iso_date(args.as_of):
             p_check.error("--as-of 必须是 YYYY-MM-DD 格式的合法公历日期")
-        result = check(args.register, args.texts_root, as_of=args.as_of)
+        result = check(args.register, args.texts_root, as_of=args.as_of, today=today)
         dump(result)
         return 0 if result["status"] == "OK" else 1
     if args.command == "list":

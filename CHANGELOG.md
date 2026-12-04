@@ -2,22 +2,57 @@
 
 日期按台北时间（UTC+8）。
 
+## v1.1.1（2026-12-03）
+
+更正 v1.1 的若干条文、脚本行为和文档说法。更正的方向经作者同意；改动由 AI 编写和测试，提出问题的审读也是 AI 做的，没有经过独立第三方或人工逐条审读。
+
+- **v1.1 说错了什么（都已更正）**：
+  - 第六节“入册先查”和方法文档让 AI 入册前“筛掉”配置异味，没写由谁筛、筛掉以后怎么交代，等于让 AI 凭自己的判断不认委托人规则文件里的内容，和第 5 层、“不改委托人的文件”“不悄悄选一边”相抵。变更记录说加了“四类”，宪法正文只列了三类。
+  - 同层第 2 步新加的一句给同层的步骤贴了“第 5 层”“第 4 层”的标签，“过时”由谁认定没有写；英文多出“verified”“actual codebase facts”，和中文不一致。
+  - 一页卡片第 2 步丢了“对不上的描述不是规则”；英文卡片把“描述”写成了“rules”，少了“也不能绕过第 1 至 4 层”一句。
+  - `check` 不加 `--as-of` 时拿登记表自己的 `updated` 当基准日，不看当天日期，登记表没人动过时过了期的临时规则查不出来，输出也不说按哪一天核的；宪法第六节却无条件地说 `check` 核临时规则过没过期。[docs/usage.md](docs/usage.md) 的一句话让人以为临时规则过期会让退出码变成 1，实际一律是 0。
+  - [docs/references.md](docs/references.md)：两个链接打不开（Anthropic 公告、NIST 公告的网址各错一处）；NIST 一行写了公告里没有的具体安全要求；OpenAI Model Spec 一行的指挥链层级名不是所引版本用的，中文还说“首次”写入；Lulla 等、WhoWins、Xu & Wu、ETH Zurich、Santos 等几行的概括超出了出处；CaMeL 的发表会议没有出处。英文页说这些材料“核实到 2026 年 12 月”。
+  - 封面图（`docs/images/cover.svg`、`cover-en.svg`）还写着 v1.0。
+  - 第四轮 6 道题被叫作“非天花板对抗检验题”、英文叫“Adversarial Holdout Suite”：这 6 道题只是写出来了，一次也没跑过，答案也公开在同一页。
+  - [docs/conflict-resolution.md](docs/conflict-resolution.md) 说测试在 Linux 的 Python 3.9、3.11、3.12、3.13 上跑过，v1.1 自己的验证记录只有 CI 的 3.9 和 3.13。
+  - 说测试在“Windows 11（Python 3.12.10）本地”跑过：仓库里没有这次运行的记录。说 v1.1“经作者批准”“由作者确认”：作者没有确认过这个说法，仓库里也没有记录。这两处都改成了只写查得到的事实，查不到的标明未重新验证。
+- **宪法与一页卡片（`CONSTITUTION.md`、`CARD.md`、`en/CONSTITUTION.md`、`en/CARD.md`）**：
+  - 第六节第 2 条：规则文件里有配置异味时，AI 只把疑似的地方列给委托人（是什么、在哪一处、为什么可疑），不凭自己的判断筛掉、删掉或改写委托人规则文件里的任何内容；委托人定下之前，那条规则照现行规则办；对不上的描述照旧记一条 `mismatch`。宪法、方法文档列的是同样的四类。
+  - 同层第 2 步那一句改成：项目规则里写的和已采纳的成果或事实对不上时，不擅自回滚或改动已采纳的成果，先把差异列给委托人；规则是不是过时了、要不要改，由委托人定。中英文一致。
+  - 第六节第 3 条和“怎么落实”一段照脚本现在的行为写。
+  - 卡片第 2 步恢复“对不上的描述不是规则”；英文卡片补上“不能绕过第 1 至 4 层”；措辞一行恢复“当前这一版”。按 LF 量，中文 4,984 B、英文 4,811 B，都不到 5,000 B。
+- **登记表核对脚本（[scripts/conflict_register.py](scripts/conflict_register.py)）**：
+  - `check` 不加 `--as-of` 时按运行那一天（本机日期）核临时期限，`updated` 不再参与；`--as-of YYYY-MM-DD` 照旧优先，要结果可重现就写明它。
+  - 登记表里有 `expires` 或给了 `--as-of` 时，输出的 `sources` 里写明 `reference_date`（按哪一天核的）和 `reference_date_from`（`as_of` 或 `today`）。没有 `expires`、也没给 `--as-of` 时不看日期，输出和 v1.0 一样。
+  - 过了期限的临时规则不算现行规则：不再数进 `sources.in_force`；还没定的（`open`）条目引了过期的来源、而引的规则来源里没有现行的（剩下的也是过期的、被取代的或委托人还没定的），算问题，**退出码是 1**（v1.1 只提醒，退出码 0）。临时规则过期本身、或条目同时还引着别的现行来源的，仍只在 `warnings` 里提醒，退出码 0。
+  - AI 定的（`decided`）条目，决定日期晚于所引来源的期限的，在 `warnings` 里提醒复核（程序看不出那条规则在决定里起没起作用，所以只提醒）；关掉的（`closed`）条目不提醒。
+  - 这是行为变更：原来靠 `updated` 当基准日的用法，现在要写明 `--as-of`。
+- **文档**：
+  - [docs/conflict-resolution.md](docs/conflict-resolution.md)、[docs/usage.md](docs/usage.md) 和英文译本照上面的行为改写了期限、输出字段和退出码的说明；入册步骤改成“只列给委托人”；测试跑过哪些 Python 版本照 CI 的实际配置写。
+  - [docs/references.md](docs/references.md) 和英文译本：两个链接改成打得开的网址；各行改成只写出处说了的话；页末写明 2026-12-03 实际重新打开读过哪些、哪些没核（`github.com/openai/model_spec` 在核对用的网络环境里返回 403，未核）。
+  - [docs/scenario-tests.md](docs/scenario-tests.md) 和英文译本、首页、展示页：第四轮 6 道题写明“只写了，没跑过”。
+  - 封面图、版本和测试数的徽标、展示页改到 v1.1.1；下载按钮上的字不再带版本号，仍指向发布页。
+- **测试**：[tests/test_expires.py](tests/test_expires.py) 从 8 项增到 18 项（不加 `--as-of` 按当天核、`--as-of` 优先、退出码、`in_force` 的数、`pending` 和外部来源、直接调用 `check()` 时不合格的 `as_of`、没有 `expires` 时不看日期等；“今天”由测试传进去，不靠真实日期），[tests/test_docs.py](tests/test_docs.py) 加 1 项（各处显示的版本和宪法版本行一致）。全套从 111 项增到 122 项。v1.1 留下的三个没被测试管住的改动点：两个随“回退到 `updated`”的代码一起删掉了，第三个（直接调用 `check()` 时不核 `as_of`）现在有测试。
+- **验证**：2026-12-03 在 Linux 上用 Python 3.11.18、3.12.3、3.13.18 各跑一遍 `python3 -I -B tests/run_tests.py`，122 项全部通过。**未验证**：这一版的 GitHub CI（Ubuntu 的 Python 3.9、3.13 和 Windows 的 Python 3.13）写这一条时还没有结果，以 Actions 页面为准；Python 3.9 没有在本地跑；macOS；Windows 上除 CI 以外的任何运行；第四轮 6 道题（没跑过）；英文译本的独立审读；references 页各篇论文摘要以外的正文（页末点名的两处除外）。
+
 ## v1.1（2026-12-03）
 
-经作者批准，根据 2026 年 1 月至 12 月新发布的行业规范、实证研究与安全边界，对宪法条文、登记表检查脚本、对抗检验题与离线展示台作全量升级：
+> v1.1.1 注：这一条里有几处说法不准或查不到依据，已就地改成查得到的事实，改了哪些见上面 v1.1.1 的“v1.1 说错了什么”。
+
+参照 2026 年 1 月至 12 月发布的行业规范、实证研究与安全边界材料，修订宪法条文、登记表检查脚本、场景题与离线展示台（这一版是否经作者逐项确认，仓库里没有记录）：
 
 - **宪法与一页卡片（`CONSTITUTION.md`、`CARD.md`、`en/CONSTITUTION.md`、`en/CARD.md`）**：
   - “资料不是指令”明确覆盖未经委托人采纳的 **AI 长期记忆、跨会话自动摘要（如 `MEMORY.md`）** 与 **多智能体子代理／协作代理产出**（对照 OpenAI 2026-10 Model Spec 与 OWASP Agentic Top 10 `ASI06` / `ASI07`），并写明文档规则无法替代系统／工具层权限隔离的边界（对照 CaMeL `arXiv:2503.18813`）。
-  - 同层第 2 步明文禁止过时项目规则覆盖已采纳的正常成果或代码事实（对照 Xu & Wu `arXiv:2610.30571`）；第六节“入册先查”增加四类配置异味卫生检查（对照 Santos et al. `arXiv:2606.15828` 与 ETH Zurich `arXiv:2602.11988`）。
+  - 同层第 2 步明文禁止过时项目规则覆盖已采纳的正常成果或代码事实（对照 Xu & Wu `arXiv:2610.30571`）；第六节“入册先查”增加配置异味卫生检查（当时宪法正文列了三类，方法文档列了四类；对照 Santos et al. `arXiv:2606.15828` 与 ETH Zurich `arXiv:2602.11988`）。
   - 中文与英文一页卡片同步精简措辞，LF 字节数均严格保持在 5,000 字节以下（中文 4,977 B、英文 4,759 B）。
 - **登记表核对脚本（[scripts/conflict_register.py](scripts/conflict_register.py)，保持 `conflict-register/1` 向后兼容）**：
-  - `sources` 支持可选的 `expires` 字段（严格 `YYYY-MM-DD` 公历日期格式校验）；`check` 新增可选 `--as-of YYYY-MM-DD` 参数（未给时对写了 `expires` 的来源回退到合规的 `updated` 日期）。对已过期的 `in_force` 临时规则及仍引用它们的 `open` 条目在 `warnings` 中告警并在 `sources.expired` 列出；未写 `expires` 且未传 `--as-of` 时输出结构与 v1.0 完全相同。
+  - `sources` 支持可选的 `expires` 字段（严格 `YYYY-MM-DD` 公历日期格式校验）；`check` 新增可选 `--as-of YYYY-MM-DD` 参数（未给时对写了 `expires` 的来源回退到合规的 `updated` 日期；v1.1.1 改为按运行那一天）。对已过期的 `in_force` 临时规则及仍引用它们的 `open` 条目在 `warnings` 中告警并在 `sources.expired` 列出；未写 `expires` 且未传 `--as-of` 时输出结构与 v1.0 完全相同。
   - `list --markdown` 对写了 `expires` 的来源在位置后加注 `（临时期限至 YYYY-MM-DD）`。
-- **新增参照文档、对抗检验题与测试**：
-  - 新增 [docs/references.md](docs/references.md) 与 [en/docs/references.md](en/docs/references.md)，系统对照截至 2026-12-03 的 11 项外部标准与研究（Anthropic 2026-01 宪法、OpenAI 2026-10 Model Spec、WhoWins `arXiv:2610.33201`、ManyIH-Bench `arXiv:2604.09443`、ETH Zurich `arXiv:2602.11988`、Lulla `arXiv:2601.20404`、Santos `arXiv:2606.15828`、Xu & Wu `arXiv:2610.30571`、CaMeL `arXiv:2503.18813`、OWASP Top 10 for Agentic Applications 2026、NIST AI Agent Standards Initiative）。
-  - [docs/scenario-tests.md](docs/scenario-tests.md) 与 [en/docs/scenario-tests.md](en/docs/scenario-tests.md) 新增第四轮 6 道非天花板对抗检验题（`A1`–`A6`），如实标注尚未跨模型实跑。
+- **新增参照文档、场景候选题与测试**：
+  - 新增 [docs/references.md](docs/references.md) 与 [en/docs/references.md](en/docs/references.md)，列出 11 项外部标准与研究（当时有两个链接打不开、数行概括超出出处，v1.1.1 更正；Anthropic 2026-01 宪法、OpenAI 2026-10 Model Spec、WhoWins `arXiv:2610.33201`、ManyIH-Bench `arXiv:2604.09443`、ETH Zurich `arXiv:2602.11988`、Lulla `arXiv:2601.20404`、Santos `arXiv:2606.15828`、Xu & Wu `arXiv:2610.30571`、CaMeL `arXiv:2503.18813`、OWASP Top 10 for Agentic Applications 2026、NIST AI Agent Standards Initiative）。
+  - [docs/scenario-tests.md](docs/scenario-tests.md) 与 [en/docs/scenario-tests.md](en/docs/scenario-tests.md) 新写第四轮 6 道候选题（`A1`–`A6`）；这 6 道题只写了，没有在任何模型上跑过。
   - 新增 [tests/test_expires.py](tests/test_expires.py)（8 项测试）并在 [tests/test_docs.py](tests/test_docs.py) 新增展示页内嵌卡片同步测试（1 项），全套测试从 102 项增至 111 项。
-- **验证**：2026-12-03 已在 Windows 11（Python 3.12.10）本地及 GitHub Actions CI（run `47076993933`）全部通过：`ubuntu-24.04`（Python 3.9）与 `ubuntu-latest`（Python 3.13）均 111 项运行、111 通过、0 跳过；`windows-latest`（Python 3.13）与 Windows 11 本地均 111 项运行、110 通过、1 项按设计跳过（Windows 命令行参数为 Unicode），退出码均为 0。macOS 及第四轮对抗题跨模型实跑仍待验证。
+- **验证**：2026-12-03 GitHub Actions CI 通过（run `47076993933`；发布提交的 run `47090962655` 三项的日志是：`ubuntu-24.04`（Python 3.9）111 项通过，`ubuntu-latest`（Python 3.13）111 项通过，`windows-latest`（Python 3.13）111 项运行、跳过 1 项（Windows 命令行参数为 Unicode，按设计跳过））。发布时还写了“Windows 11（Python 3.12.10）本地 110 通过、1 项跳过”，仓库里没有这次运行的记录，未重新验证。macOS 未验证；第四轮 6 道题没有跑过。
 
 ## v1.0（2026-11-15）
 

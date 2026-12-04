@@ -101,6 +101,31 @@ class CardAndSteps(unittest.TestCase):
                 disk = (support.REPO / rel_path).read_text(encoding="utf-8").replace("\r\n", "\n")
                 self.assertEqual(embedded, disk)
 
+    def test_the_version_is_the_same_wherever_it_is_shown(self):
+        # v1.1 发布时封面图上还写着 v1.0。版本以 CONSTITUTION.md 的版本行为准，别处显示的要和它一样。
+        import re as _re
+        found = _re.search(r"^版本：(v\d+(?:\.\d+)+)（", (support.REPO / "CONSTITUTION.md").read_text(encoding="utf-8"), _re.M)
+        self.assertIsNotNone(found)
+        version = found.group(1)
+        shown = {
+            "CARD.md": "一页卡片（%s）" % version,
+            "en/CARD.md": "One-Page Card (%s)" % version,
+            "en/CONSTITUTION.md": "Version: %s (" % version,
+            "CHANGELOG.md": "\n## %s（" % version,
+            "README.md": 'alt="版本 %s"' % version,
+            "README.en.md": 'alt="Version %s"' % version,
+            "docs/index.html": "<title>AI 协作宪法 %s · " % version,
+            "docs/app.js": 'docTitle: "AI Collaboration Constitution %s · ' % version,
+            "docs/images/cover.svg": "AI 协作宪法 %s<" % version,
+            "docs/images/cover-en.svg": "AI Collaboration Constitution %s<" % version,
+            "docs/images/home/badge-version.svg": ">%s</text>" % version,
+            "docs/images/home/badge-version-en.svg": ">%s</text>" % version,
+        }
+        for name, needle in shown.items():
+            with self.subTest(name=name):
+                text = (support.REPO / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+                self.assertIn(needle, text)
+
     def test_the_five_steps_keep_their_numbers(self):
         # 登记表里 AI 定的条目写 rule_applied 1 至 4，第 5 步只能由委托人定；脚本认的是这个编号。
         steps = ("委托人最新的明确决定", "核实过的规定胜过没核实的描述", "专门的胜过通用的", "同样具体的，日期新的胜过旧的",
