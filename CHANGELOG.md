@@ -2,6 +2,15 @@
 
 日期按台北时间（UTC+8）。
 
+## 未发布
+
+改动由 AI 编写和测试，没有经过人工逐条审读。登记表的格式、命令行用法和全部输出都没变。
+
+- **登记表核对脚本（[scripts/conflict_register.py](scripts/conflict_register.py)）提速**：`check` 查“这个来源过没过期”原来在列表里逐个找，条目和来源多时耗时按平方增长，现在用集合，按线性增长；读登记表后的标准性检查先交给标准库的 JSON 编码器（C 写的）整个写一遍，写不出来才逐层找原因；`list` 的值没有换行时不再走正则；`collide` 在整份文字里直接找词，只碰命中的行；`difflib`、`hashlib` 用到时才载入。合成登记表上（`bench/benchmark.py`，P50）：100 条时 `check` 12.2→6.8 ms、`list` 6.0→1.6 ms、`collide` 5.1→2.6 ms；10,000 条时 `check` 2,128→807 ms。命令行跑 `examples/help-center` 的耗时主要是 Python 启动和载入标准库，只从约 52 ms 降到约 48 ms。新旧两版在 8,000 张随机登记表（`check`、`list`、`collide`）和另外 5,000 份专考 `collide` 大小写折叠的随机文字上，输出逐字相同。
+- **测试**：新增 [tests/test_properties.py](tests/test_properties.py)（9 项）：把 8b0dbdd、7a8e274 修过的 bug 和 v1.0“形状再怪也不抛异常”的约定写成对随机登记表都要成立的性质，用固定种子造例子，换回修之前的脚本（环境变量 `RCC_SCRIPT`）跑，对应的项会失败。新增 [tests/test_invariants.py](tests/test_invariants.py)（8 项）：脚本依赖、但没写成文字的不变量，能穷举的穷举（`superseded_by` 链在 3 份来源的 3,375 种组合上全部核过）。其中一条不成立，写成预期失败的测试：脚本注释说过了期限的来源“和被取代的一样”，但 open 条目引 [pending, 过期的] 报问题，引 [pending, 被取代的] 不报（7a8e274 定的规矩）；哪一种对，等作者定。随机例子默认每项 150 个，设 `RCC_PROPERTY_RUNS` 可以多跑。全套从 122 项增到 139 项（1 项是预期失败）。
+- **基准测试**：新增 [bench/benchmark.py](bench/benchmark.py)，只用标准库，报 P50 和 P99，`--script` 可以指向别的版本做前后比较。
+- **验证**：2026-12-12 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍 `python3 -I -B tests/run_tests.py`，139 项通过（含 1 项预期失败）。**未验证**：Python 3.9 没有在本地跑，以 CI 为准；Windows、macOS。
+
 ## v1.1.1（2026-12-03）
 
 更正 v1.1 的若干条文、脚本行为和文档说法。更正的方向经作者同意；改动由 AI 编写和测试，提出问题的审读也是 AI 做的，没有经过独立第三方或人工逐条审读。
