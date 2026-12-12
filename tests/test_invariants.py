@@ -12,7 +12,9 @@
       sources 里 in_force + expired 正好是 status 为 in_force 的来源数。
   I6  给 open 条目添一项引现行来源（in_force、没过期）的 sides，不会多出任何问题。
   I7  同一份输入跑两遍，结果一样（不依赖字典顺序、文件系统的列目录顺序等）。
-  I8  “过了期限的和被取代的一样，不算现行的来源”（脚本里的注释）：不成立，见 test_expired_counts_as_superseded。
+  I8  过了期限的和被取代的一样，不算现行的来源；open 条目引了这两种之一，就要至少引一份现行的（pending 不算）。
+      84 种组合穷举。原来 [pending, 被取代的] 不报、[pending, 过期的] 报，是反例；2026-12-12 作者定了两种都报，
+      脚本照此改了。
 """
 
 from datetime import date
@@ -160,20 +162,35 @@ class Invariants(unittest.TestCase):
             self.assertEqual(CR.check(path, folder, as_of="2026-06-01"), CR.check(path, folder, as_of="2026-06-01"))
             self.assertEqual(CR.listing(path, "all", True), CR.listing(path, "all", True))
 
-    @unittest.expectedFailure
-    def test_expired_counts_as_superseded(self):
-        """I8 的反例（可重现，不靠随机数）：open 条目引 [pending, X]。
-        X 被取代（superseded）时 check 通过；X 是过了期限的 in_force 时 check 报问题。
-        脚本注释说两者“一样，不算现行的来源”，实际只有过期的那一边连带把 pending 也不算了（7a8e274 的规定）。
-        哪一种对由作者定；定了以后把这个测试改成照定下的写，去掉 expectedFailure。"""
-        def problems(x):
-            sources = [external("p", "pending"), x, external("n", "in_force")]
-            return self.run_check(register_of(sources, [open_item("C-1", ["p", "x"])]),
-                                  as_of="2026-06-01")["problems"]
-        superseded = problems(external("x", "superseded", superseded_by="n"))
-        expired = problems(external("x", "in_force", expires="2026-01-01"))
-        self.assertEqual(bool(superseded), bool(expired), (superseded, expired))
+    def test_i8_expired_counts_as_superseded(self):
+        """I8：open 条目引的来源里，把过了期限的换成被取代的（或反过来），报不报“没有现行规则”不变；
+        都要至少有一份现行的（in_force、没过期），pending 不算。引 1 至 3 份来源、每份取 4 种状态之一，
+        全部 84 种组合穷举。原来 [pending, 被取代的] 不报、[pending, 过期的] 报，是反例；
+        2026-12-12 作者定了两种都报。"""
+        kinds = ("in_force", "expired", "superseded", "pending")
 
+        def flagged(combo):
+            sources = [external("n", "in_force")]
+            for k, kind in enumerate(combo):
+                if kind == "expired":
+                    sources.append(external("x%d" % k, "in_force", expires="2026-01-01"))
+                elif kind == "superseded":
+                    sources.append(external("x%d" % k, "superseded", superseded_by="n"))
+                else:
+                    sources.append(external("x%d" % k, kind))
+            item = open_item("C-1", ["x%d" % k for k in range(len(combo))])
+            problems = self.run_check(register_of(sources, [item]), as_of="2026-06-01")["problems"]
+            return any("C-1 是 open，但" in p for p in problems)
+
+        cases = 0
+        for size in (1, 2, 3):
+            for combo in itertools.product(kinds, repeat=size):
+                swapped = tuple("superseded" if k == "expired" else k for k in combo)
+                want = ("expired" in combo or "superseded" in combo) and "in_force" not in combo
+                self.assertEqual(flagged(combo), want, combo)
+                self.assertEqual(flagged(combo), flagged(swapped), (combo, swapped))
+                cases += 1
+        self.assertEqual(cases, 4 + 16 + 64)
 
 if __name__ == "__main__":
     unittest.main()

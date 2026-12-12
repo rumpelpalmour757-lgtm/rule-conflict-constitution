@@ -486,7 +486,7 @@ def _check(register_path, texts_root, as_of=None, today=None):
         minimum = 1 if kind == "exception" else 2
         need(isinstance(sides, list) and len(sides) >= minimum,
              "条目 %s：sides 至少要有 %d 项（必须是列表；exception 至少 1 项，别的至少 2 项）" % (iid, minimum))
-        cites_live = cites_known = cites_in_force = False
+        cites_superseded = cites_pending = cites_in_force = False
         cited_expired, cited_dated = {}, {}   # dict 当有序集合用：按第一次引用的顺序
         for number, side in enumerate(sides if isinstance(sides, list) else [], 1):
             label = "条目 %s 第 %d 项 sides" % (iid, number)
@@ -499,11 +499,10 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 sid = side["source"]
                 known = isinstance(sid, str) and sid in by_id
                 if need(known, label + " 引了不存在的来源 %s" % shown(sid)):
-                    cites_known = True
-                    # 过了临时期限的和被取代的一样，不算现行的来源
-                    cites_live = cites_live or (by_id[sid].get("status") != "superseded"
-                                                and sid not in expired_set)
-                    # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算。
+                    cites_superseded = cites_superseded or by_id[sid].get("status") == "superseded"
+                    cites_pending = cites_pending or by_id[sid].get("status") == "pending"
+                    # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算，
+                    # 过了临时期限的和被取代的也不算。
                     cites_in_force = cites_in_force or (by_id[sid].get("status") == "in_force"
                                                         and sid not in expired_set)
                     if sid in expired_set:
@@ -551,8 +550,13 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 problems.append("条目 %s 是 open，但引的规则来源里没有现行的（%s 已过临时期限）；"
                                 "过了期限的临时规则不算现行规则，先按现行的规则重核，或关掉这一条"
                                 % (iid, "、".join(cited_expired)))
+            elif cites_superseded and not cites_in_force:
+                if cites_pending:
+                    problems.append("条目 %s 是 open，但引的规则来源里没有现行的（只有被取代的和委托人还没定的）；"
+                                    "委托人还没定的不算现行规则，先按现行的版本重核" % iid)
+                else:
+                    problems.append("条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
             else:
-                need(cites_live or not cites_known, "条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
                 for sid in cited_expired:
                     warnings.append("条目 %s 是 open，引用的来源 %s 已过临时期限（%s），请按现行规则重核"
                                     % (iid, sid, by_id[sid]["expires"]))

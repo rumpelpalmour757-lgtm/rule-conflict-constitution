@@ -6,6 +6,7 @@
   - 8b0dbdd：不加 --as-of 时拿登记表的 updated 当基准日；过期的临时规则还数进 in_force；
     open 条目只引了过期的规则也不算问题。
   - 7a8e274：过期加 pending 被当成“有现行规则”；关掉的条目也提醒“决定晚于期限”。
+    2026-12-12 作者定了被取代加 pending 照样算问题（原来不报，见 test_invariants 的 I8）。
   - e47d737：Windows 检出成 CRLF 以后量出来的字节数不同（脚本这边：换行和 BOM 不能改变核对结果）。
   - v1.0 的约定：登记表的形状再怪，check 也只给出信息，不抛异常。
 """
@@ -34,24 +35,24 @@ def model(register, reference):
     expired = [s["id"] for s in register["sources"]
                if s["status"] == "in_force" and s.get("expires") and s["expires"] < reference]
     in_force = sum(1 for s in register["sources"] if s["status"] == "in_force") - len(expired)
-    no_rule, only_superseded, late = set(), set(), set()
+    no_rule, superseded_only, late = set(), set(), set()
     for item in register["items"]:
         cited = [side["source"] for side in item["sides"]
                  if "source" in side and "text" not in side and side["source"] in status]
         if item["status"] == "open":
             has_expired = any(s in expired for s in cited)
             in_force_live = any(status[s] == "in_force" and s not in expired for s in cited)
-            live = any(status[s] != "superseded" and s not in expired for s in cited)
+            has_superseded = any(status[s] == "superseded" for s in cited)
             if has_expired and not in_force_live:
                 no_rule.add(item["id"])
-            elif cited and not live:
-                only_superseded.add(item["id"])
+            elif has_superseded and not in_force_live:
+                superseded_only.add(item["id"])
         decided = item.get("decided_by")
         if item["status"] == "decided" and decided and decided["who"] == "ai":
             for s in dict.fromkeys(cited):
                 if status[s] == "in_force" and expires[s] and expires[s] < decided["when"]:
                     late.add((item["id"], s))
-    return {"expired": expired, "in_force": in_force, "no_rule": no_rule, "only_superseded": only_superseded,
+    return {"expired": expired, "in_force": in_force, "no_rule": no_rule, "superseded_only": superseded_only,
             "late": late}
 
 
@@ -65,7 +66,8 @@ def observed(result):
             sid = w.split("它引用的来源 ")[1].split(" ")[0]
             late.add((iid, sid))
     return {"expired": result["sources"].get("expired", []), "in_force": result["sources"]["in_force"],
-            "no_rule": items_with("引的规则来源里没有现行的"), "only_superseded": items_with("只引了被取代的来源"),
+            "no_rule": items_with("已过临时期限）"),
+            "superseded_only": items_with("只引了被取代的来源") | items_with("只有被取代的和委托人还没定的"),
             "late": late}
 
 
@@ -122,15 +124,15 @@ class Properties(unittest.TestCase):
             self.assertEqual(got["in_force"], want["in_force"], "seed %d" % seed)
 
     def test_an_open_item_needs_a_rule_in_force(self):
-        """8b0dbdd、7a8e274：open 条目引了过期的规则、又没有引一份现行的（pending 不算），是问题；
-        没有过期的、只引了被取代的，也是问题。别的情况两种问题都不报。"""
+        """8b0dbdd、7a8e274、2026-12-12 作者定的规矩：open 条目引了过期的或被取代的规则、又没有引一份现行的
+        （pending 不算现行），是问题。别的情况都不报。"""
         for seed, rng in generate.cases("open", runs=generate.RUNS * 2):
             folder = self.folder()
             register = generate.random_register(rng, folder)
             as_of = rng.choice(generate.DATES)
             got, want = observed(CR.check(generate.write(folder, register), folder, as_of=as_of)), model(register, as_of)
             self.assertEqual(got["no_rule"], want["no_rule"], "seed %d" % seed)
-            self.assertEqual(got["only_superseded"], want["only_superseded"], "seed %d" % seed)
+            self.assertEqual(got["superseded_only"], want["superseded_only"], "seed %d" % seed)
 
     def test_the_late_decision_reminder_is_for_ai_decisions_only(self):
         """8b0dbdd、7a8e274：AI 定的（decided）条目，决定日期晚于所引 in_force 来源的期限时提醒复核；
