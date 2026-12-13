@@ -2,6 +2,16 @@
 
 日期按台北时间（UTC+8）。
 
+## 未发布
+
+改动由 AI 编写和测试，没有经过人工逐条审读。登记表的格式和命令行用法没变；输出只有下面第一条一处变了。
+
+- **`check` 行为有变（作者 2026-12-12 定的）**：还没定的（`open`）条目引了被取代的来源、而引的规则来源里没有现行的（剩下的只有委托人还没定的 `pending`），现在算问题，**退出码是 1**；原来不报。这和引了过期来源时的规矩一致：过了期限的和被取代的一样不算现行规则，`pending` 也不算。只引被取代来源的条目，报的话和原来一字不差。[docs/conflict-resolution.md](docs/conflict-resolution.md)、[docs/usage.md](docs/usage.md) 和英文译本照此改了一句。
+- **登记表核对脚本（[scripts/conflict_register.py](scripts/conflict_register.py)）提速**：`check` 查“这个来源过没过期”原来在列表里逐个找，条目和来源多时耗时按平方增长，现在用集合，按线性增长；读登记表后的标准性检查先交给标准库的 JSON 编码器（C 写的）整个写一遍，写不出来才逐层找原因；`list` 的值没有换行时不再走正则；`collide` 在整份文字里直接找词，只碰命中的行；`difflib`、`hashlib` 用到时才载入。合成登记表上（`bench/benchmark.py`，P50）：100 条时 `check` 12.2→6.8 ms、`list` 6.0→1.6 ms、`collide` 5.1→2.6 ms；10,000 条时 `check` 2,128→807 ms。命令行跑 `examples/help-center` 的耗时主要是 Python 启动和载入标准库，只从约 52 ms 降到约 48 ms。提速这一步单独核过：提速前后两版在 8,000 张随机登记表（`check`、`list`、`collide`）和另外 5,000 份专考 `collide` 大小写折叠的随机文字上，输出逐字相同；上面那条行为变更是另一步改的，在 4,000 张随机登记表上和改之前比，只有 82 张多报了这一条新问题，别处一字未变。
+- **测试**：新增 [tests/test_properties.py](tests/test_properties.py)（9 项）：把 8b0dbdd、7a8e274 修过的 bug 和 v1.0“形状再怪也不抛异常”的约定写成对随机登记表都要成立的性质，用固定种子造例子，换回修之前的脚本（环境变量 `RCC_SCRIPT`）跑，对应的项会失败。新增 [tests/test_invariants.py](tests/test_invariants.py)（8 项）：脚本依赖、但没写成文字的不变量，能穷举的穷举（`superseded_by` 链在 3 份来源的 3,375 种组合上全部核过）。其中一条起初不成立：脚本注释说过了期限的来源“和被取代的一样”，但 open 条目引 [pending, 过期的] 报问题，引 [pending, 被取代的] 不报。作者定了两种都报，脚本照此改了（见第一条），这条不变量现在在全部 84 种组合上穷举核过。随机例子默认每项 150 个，设 `RCC_PROPERTY_RUNS` 可以多跑。全套从 122 项增到 139 项。
+- **基准测试**：新增 [bench/benchmark.py](bench/benchmark.py)，只用标准库，报 P50 和 P99，`--script` 可以指向别的版本做前后比较。
+- **验证**：2026-12-12 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍 `python3 -I -B tests/run_tests.py`，139 项通过。**未验证**：Python 3.9 没有在本地跑，以 CI 为准；Windows、macOS。
+
 ## v1.1.1（2026-12-03）
 
 更正 v1.1 的若干条文、脚本行为和文档说法。更正的方向经作者同意；改动由 AI 编写和测试，提出问题的审读也是 AI 做的，没有经过独立第三方或人工逐条审读。

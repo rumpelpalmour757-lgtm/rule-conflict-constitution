@@ -243,7 +243,7 @@ Deliverable ids map to paths. Paths are relative to the `--texts-root` folder gi
 | `decided_by` | Required for `decided` | Who decided it; see below. It may be written on `closed` items, and is then checked by the same rules; it must not be written on `open` items |
 | `note` | No | A note; the program does not read it |
 
-An `open` item must not cite only superseded sources; one that cites a source past its time limit must cite at least one rule source in force (a `pending` source, not yet decided by the principal, is not in force): check it again against the version in force first.
+An `open` item that cites a superseded source or a source past its time limit must cite at least one rule source in force (a `pending` source, not yet decided by the principal, is not in force): check it again against the version in force first.
 
 | `kind` | When to use it |
 | --- | --- |

@@ -46,8 +46,6 @@
 import argparse
 import codecs
 from datetime import date
-import difflib
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -184,12 +182,21 @@ def original_sha256(original):
     文字是 decode 读出来的，所以 Windows 上另存的一份（CRLF、带 BOM）和原来是同一个摘要；
     标记之前的加注改了，摘要也不变。对一个 UTF-8、LF、没有 BOM、没有标记的文件，
     这就是文件字节的 SHA-256（和 sha256sum 算的一样）。"""
+    import hashlib   # 只有 check 用得着，list、collide 不必在启动时载入（载入要几毫秒）
     return hashlib.sha256(original.encode("utf-8")).hexdigest()
 
 
 def not_standard(value):
     """登记表读出来以后再查一遍：不成对的代理项、溢出成无穷大的数。有就返回说明，没有返回 None。
-    用一个栈逐层查，不用递归，嵌套得再深也不会出错。"""
+
+    先让标准库的 JSON 编码器（C 写的）整个写一遍：它遇到无穷大抛 ValueError，写出的文字里有不成对的代理项时
+    按 UTF-8 编码会抛 UnicodeEncodeError。写得出来就没有问题。写不出来（或嵌套太深）时再用一个栈逐层查，
+    找出是哪一种，不用递归，嵌套得再深也不会出错。"""
+    try:
+        json.dumps(value, ensure_ascii=False, allow_nan=False, check_circular=False).encode("utf-8")
+        return None
+    except (ValueError, UnicodeEncodeError, RecursionError):
+        pass
     stack = [value]
     while stack:
         current = stack.pop()
@@ -225,6 +232,9 @@ def load_register(path):
     duplicates = []
 
     def pairs(items):
+        value = dict(items)
+        if len(value) == len(items):   # 绝大多数对象没有重复的键
+            return value
         value, repeated = {}, []
         for key, item in items:
             if key in value and key not in repeated:
@@ -287,7 +297,9 @@ def unknown_keys(entry, known, label):
         if key in known:
             continue
         guess = [name for name in known if isinstance(key, str) and name.casefold() == key.casefold()]
-        guess = guess or difflib.get_close_matches(key, known, n=1, cutoff=0.75)
+        if not guess:
+            import difflib   # 只在有不认识的键时才载入（载入要好几毫秒）
+            guess = difflib.get_close_matches(key, known, n=1, cutoff=0.75)
         hint = "（是不是 %s？）" % guess[0] if guess else ""
         notes.append("%s里有不认识的键 %s，程序不读它%s" % (label, key, hint))
     return notes
@@ -333,6 +345,7 @@ def _check(register_path, texts_root, as_of=None, today=None):
     need(isinstance(sources, list) and sources, "sources 必须是非空列表：每份规则文件一项")
     by_id, source_text, no_file, stale, digests = {}, {}, {}, [], {}
     has_expires, expired_sources, dated_sources = False, [], []
+    expired_set, dated_set = set(), set()   # 和上面两个列表内容相同，只用来查“在不在”，列表留着保住输出的顺序
     for entry in sources if isinstance(sources, list) else []:
         if not need(isinstance(entry, dict) and text_of(entry.get("id")), "每个来源都要有 id（非空字符串）"):
             continue
@@ -353,8 +366,10 @@ def _check(register_path, texts_root, as_of=None, today=None):
                     "来源 %s：expires 必须是 YYYY-MM-DD 格式的合法公历日期（现在是 %s）" % (sid, shown(expires))):
                 if entry.get("status") == "in_force":
                     dated_sources.append(sid)
+                    dated_set.add(sid)
                     if expires < effective_date:
                         expired_sources.append(sid)
+                        expired_set.add(sid)
                         warnings.append("来源 %s 已过临时期限（expires=%s，核对基准日 %s），不再算现行规则；请更新状态或复核引用它的条目"
                                         % (sid, expires, effective_date))
         # external 会关掉文件、哈希和原句的核对，所以只认 JSON 的 true；写错了的照本地文件核。
@@ -471,8 +486,8 @@ def _check(register_path, texts_root, as_of=None, today=None):
         minimum = 1 if kind == "exception" else 2
         need(isinstance(sides, list) and len(sides) >= minimum,
              "条目 %s：sides 至少要有 %d 项（必须是列表；exception 至少 1 项，别的至少 2 项）" % (iid, minimum))
-        cites_live = cites_known = cites_in_force = False
-        cited_expired, cited_dated = [], []
+        cites_superseded = cites_pending = cites_in_force = False
+        cited_expired, cited_dated = {}, {}   # dict 当有序集合用：按第一次引用的顺序
         for number, side in enumerate(sides if isinstance(sides, list) else [], 1):
             label = "条目 %s 第 %d 项 sides" % (iid, number)
             if not need(isinstance(side, dict), label + " 必须是对象"):
@@ -484,17 +499,16 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 sid = side["source"]
                 known = isinstance(sid, str) and sid in by_id
                 if need(known, label + " 引了不存在的来源 %s" % shown(sid)):
-                    cites_known = True
-                    # 过了临时期限的和被取代的一样，不算现行的来源
-                    cites_live = cites_live or (by_id[sid].get("status") != "superseded"
-                                                and sid not in expired_sources)
-                    # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算。
+                    cites_superseded = cites_superseded or by_id[sid].get("status") == "superseded"
+                    cites_pending = cites_pending or by_id[sid].get("status") == "pending"
+                    # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算，
+                    # 过了临时期限的和被取代的也不算。
                     cites_in_force = cites_in_force or (by_id[sid].get("status") == "in_force"
-                                                        and sid not in expired_sources)
-                    if sid in expired_sources and sid not in cited_expired:
-                        cited_expired.append(sid)
-                    if sid in dated_sources and sid not in cited_dated:
-                        cited_dated.append(sid)
+                                                        and sid not in expired_set)
+                    if sid in expired_set:
+                        cited_expired[sid] = True
+                    if sid in dated_set:
+                        cited_dated[sid] = True
                 need(text_of(side.get("where")), label + " 要写 where（来源里的哪一节、哪一条）")
                 strength = side.get("strength")
                 need(strength is None or (isinstance(strength, str) and strength in STRENGTHS),
@@ -536,8 +550,13 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 problems.append("条目 %s 是 open，但引的规则来源里没有现行的（%s 已过临时期限）；"
                                 "过了期限的临时规则不算现行规则，先按现行的规则重核，或关掉这一条"
                                 % (iid, "、".join(cited_expired)))
+            elif cites_superseded and not cites_in_force:
+                if cites_pending:
+                    problems.append("条目 %s 是 open，但引的规则来源里没有现行的（只有被取代的和委托人还没定的）；"
+                                    "委托人还没定的不算现行规则，先按现行的版本重核" % iid)
+                else:
+                    problems.append("条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
             else:
-                need(cites_live or not cites_known, "条目 %s 是 open，但只引了被取代的来源；先按现行的版本重核" % iid)
                 for sid in cited_expired:
                     warnings.append("条目 %s 是 open，引用的来源 %s 已过临时期限（%s），请按现行规则重核"
                                     % (iid, sid, by_id[sid]["expires"]))
@@ -563,7 +582,7 @@ def _check(register_path, texts_root, as_of=None, today=None):
         warnings.append("来源 %s %s，引它的 %d 处原句没有核" % (sid, why, number))
     # in_force 只数现行的：status 写着 in_force 但已过临时期限的不数，列在 expired 里。
     sources_summary = {"in_force": sum(1 for sid, s in by_id.items()
-                                       if s.get("status") == "in_force" and sid not in expired_sources),
+                                       if s.get("status") == "in_force" and sid not in expired_set),
                        "superseded": sum(1 for s in by_id.values() if s.get("status") == "superseded"),
                        "pending": sum(1 for s in by_id.values() if s.get("status") == "pending"),
                        "stale": stale, "digests": digests}
@@ -604,7 +623,10 @@ def check_decided_by(iid, decided, kind, need, warnings):
 
 def one_line(value):
     """放进核对单的值：换行换成“／”，免得续行跑出列表项、凭空造出标题。"""
-    parts = [part.strip() for part in re.split(r"\r\n|\r|\n", as_text(value))]
+    text = as_text(value)
+    if "\n" not in text and "\r" not in text:
+        return text.strip()
+    parts = [part.strip() for part in re.split(r"\r\n|\r|\n", text)]
     return "／".join(part for part in parts if part)
 
 
@@ -747,14 +769,26 @@ def collide(register_path, texts_root, words, ignore_case=False):
             result["unreadable_texts"].append({"text": tid, "path": rel, "reason": str(error)})
             continue
         result["checked"].append(tid)
-        for number, line in enumerate(lines, 1):
-            folded = fold(line)
-            for word, needle in needles:
-                at = folded.find(needle)
-                if at >= 0:
-                    if len(folded) != len(line):
-                        at = original_index(line, at)
-                    hits[word].append({"text": tid, "line": number, "snippet": snippet(line, at, len(word))})
+        # 整份文字（casefold 逐字折叠，不会造出换行，所以折叠后的行和原来的行一一对应）里直接找词，
+        # 找到一处就记下那一行，从下一行接着找：只碰命中的行，不逐行逐词地找。
+        whole = fold("\n".join(lines))
+        for word, needle in needles:
+            if not needle or "\n" in needle:   # 逐行找时：空词每行都命中，带换行的词哪一行也不命中
+                hits[word].extend({"text": tid, "line": number, "snippet": snippet(line, 0, 0)}
+                                  for number, line in enumerate(lines, 1) if not needle)
+                continue
+            at, number, counted = whole.find(needle), 1, 0
+            while at >= 0:
+                number += whole.count("\n", counted, at)
+                start = whole.rfind("\n", 0, at) + 1
+                end = whole.find("\n", at)
+                end = len(whole) if end < 0 else end
+                line, folded_at = lines[number - 1], at - start
+                if end - start != len(line):
+                    folded_at = original_index(line, folded_at)
+                hits[word].append({"text": tid, "line": number, "snippet": snippet(line, folded_at, len(word))})
+                counted = start
+                at = whole.find(needle, end + 1) if end < len(whole) else -1
     result["complete"] = not result["missing_texts"] and not result["unreadable_texts"]
     return result
 
