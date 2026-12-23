@@ -7,7 +7,8 @@
 （每条两边：一边引规则，一边引成果的某一行）、N/10 份成果（每份 200 行）。
 对 check（带 --texts-root 和 --as-of）、list --markdown、collide 各量 repeat 次，报 P50 和 P99（毫秒）。
 另外量一次真实的命令行：起子进程跑 examples/help-center 的 check，包括 Python 启动的时间。
---script 可以指向别的版本的脚本（比如 git show main:scripts/conflict_register.py 存下来的），好比较前后。
+--script 可以指向别的版本的脚本（比如 git show main:scripts/conflict_register.py 存下来的），好比较前后；
+新旧要交替着各跑几轮再比，机器忙闲会让同一份脚本差出一成以上。v1.0 的脚本没有 --as-of，量不了。
 """
 
 import argparse
@@ -89,6 +90,8 @@ def cli(script, repeat):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):   # 输出重定向到非中文编码的管道或文件时也写得出来
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--sizes", default="100,1000,10000")
     parser.add_argument("--repeat", type=int, default=21)

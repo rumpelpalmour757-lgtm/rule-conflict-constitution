@@ -107,24 +107,55 @@ class CardAndSteps(unittest.TestCase):
         found = _re.search(r"^版本：(v\d+(?:\.\d+)+)（", (support.REPO / "CONSTITUTION.md").read_text(encoding="utf-8"), _re.M)
         self.assertIsNotNone(found)
         version = found.group(1)
-        shown = {
-            "CARD.md": "一页卡片（%s）" % version,
-            "en/CARD.md": "One-Page Card (%s)" % version,
-            "en/CONSTITUTION.md": "Version: %s (" % version,
-            "CHANGELOG.md": "\n## %s（" % version,
-            "README.md": 'alt="版本 %s"' % version,
-            "README.en.md": 'alt="Version %s"' % version,
-            "docs/index.html": "<title>AI 协作宪法 %s · " % version,
-            "docs/app.js": 'docTitle: "AI Collaboration Constitution %s · ' % version,
-            "docs/images/cover.svg": "AI 协作宪法 %s<" % version,
-            "docs/images/cover-en.svg": "AI Collaboration Constitution %s<" % version,
-            "docs/images/home/badge-version.svg": ">%s</text>" % version,
-            "docs/images/home/badge-version-en.svg": ">%s</text>" % version,
-        }
-        for name, needle in shown.items():
-            with self.subTest(name=name):
+        shown = (
+            ("CARD.md", "一页卡片（%s）" % version),
+            ("en/CARD.md", "One-Page Card (%s)" % version),
+            ("en/CONSTITUTION.md", "Version: %s (" % version),
+            ("CHANGELOG.md", "\n## %s（" % version),
+            ("README.md", 'alt="版本 %s"' % version),
+            ("README.md", "本仓库的中文正本为 %s，" % version),
+            ("README.en.md", 'alt="Version %s"' % version),
+            ("README.en.md", "The authoritative Chinese text, %s, " % version),
+            ("CONSTITUTION.md", "改写自本宪法 %s（" % version),
+            ("en/CONSTITUTION.md", "this constitution %s (" % version),
+            ("docs/usage.md", "改写自本宪法 %s（" % version),
+            ("en/docs/usage.md", "this constitution %s (" % version),
+            ("docs/index.html", "<title>AI 协作宪法 %s · " % version),
+            ("docs/app.js", 'docTitle: "AI Collaboration Constitution %s · ' % version),
+            ("docs/images/cover.svg", "AI 协作宪法 %s<" % version),
+            ("docs/images/cover-en.svg", "AI Collaboration Constitution %s<" % version),
+            ("docs/images/home/badge-version.svg", ">%s</text>" % version),
+            ("docs/images/home/badge-version-en.svg", ">%s</text>" % version),
+        )
+        for name, needle in shown:
+            with self.subTest(name=name, needle=needle):
                 text = (support.REPO / name).read_text(encoding="utf-8").replace("\r\n", "\n")
                 self.assertIn(needle, text)
+
+    def test_the_test_count_is_the_same_wherever_it_is_shown(self):
+        # 首页、徽标和展示页都写着这一版有多少项测试，以首页徽标的说明文字为准。
+        # 只核几处一致，不和实际项数比：没发布的改动会加测试，首页写的是已发布的那一版。
+        import re as _re
+        found = _re.search(r'alt="测试 (\d+) 项"', (support.REPO / "README.md").read_text(encoding="utf-8"))
+        self.assertIsNotNone(found)
+        count = found.group(1)
+        shown = (
+            ("README.md", " 共 %s 项测试，" % count),
+            ("README.en.md", 'alt="%s tests"' % count),
+            ("README.en.md", " has %s tests; " % count),
+            ("docs/index.html", ">%s 项校验测试<" % count),
+            ("docs/app.js", '"%s 项校验测试"' % count),
+            ("docs/app.js", 'title: "%s 项测试：' % count),
+            ("docs/app.js", " 共 %s 项测试，" % count),
+            ("docs/app.js", '"%s Checker Tests"' % count),
+            ("docs/app.js", 'title: "%s tests: ' % count),
+            ("docs/app.js", " has %s tests; " % count),
+            ("docs/images/home/badge-tests.svg", ">%s 项</text>" % count),
+            ("docs/images/home/badge-tests-en.svg", ">%s</text>" % count),
+        )
+        for name, needle in shown:
+            with self.subTest(name=name, needle=needle):
+                self.assertIn(needle, (support.REPO / name).read_text(encoding="utf-8"))
 
     def test_the_five_steps_keep_their_numbers(self):
         # 登记表里 AI 定的条目写 rule_applied 1 至 4，第 5 步只能由委托人定；脚本认的是这个编号。

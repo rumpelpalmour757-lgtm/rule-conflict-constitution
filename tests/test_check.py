@@ -444,6 +444,20 @@ class Strength(CheckCase):
 
 
 class SourceDetails(CheckCase):
+    def test_a_misspelt_status_does_not_add_a_false_conclusion(self):
+        # 来源的 status 写错或没写时只报这一处：它是不是现行的说不准，不能再说条目“只引了被取代的来源”。
+        def cite_both_versions(register):
+            register["items"][0]["sides"] = [{"source": "metrics-v2", "where": "第一条"},
+                                             {"source": "metrics-v3", "where": "第一条"}]
+        self.assertEqual(self.check_full(changed(cite_both_versions))["problems"], [])
+        for wrong in ("in-force", "现行", None):
+            with self.subTest(status=wrong):
+                def change(register):
+                    cite_both_versions(register)
+                    register["sources"][0]["status"] = wrong
+                self.assertEqual(self.check_full(changed(change))["problems"],
+                                 ["来源 metrics-v3：status 必须是 in_force、superseded、pending 之一"])
+
     def test_superseded_by_an_unknown_id_is_named_once(self):
         result = self.check_full(changed(lambda r: r["sources"][1].update(superseded_by="metrics-v9")))
         self.assertEqual(result["problems"], ["来源 metrics-v2：superseded_by 写的 metrics-v9 不在 sources 里"])

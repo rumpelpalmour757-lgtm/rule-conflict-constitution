@@ -202,7 +202,7 @@ class ExpiresTest(unittest.TestCase):
         self.assertEqual(res["sources"]["reference_date_from"], "today")
 
     def test_register_without_expires_does_not_look_at_the_date(self):
-        # 没有 expires、也没给 --as-of：不核期限，输出里没有日期，哪天跑都一样（和 v1.0 的输出一样）。
+        # 没有 expires、也没给 --as-of：不核期限，输出里没有日期，哪天跑都一样。
         outputs = set()
         for today in ("2020-01-01", "2026-12-03", "2099-12-31"):
             code, out = run_on(today, "check", self.register_path, "--texts-root", self.dir)

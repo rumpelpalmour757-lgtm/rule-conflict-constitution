@@ -2,7 +2,7 @@ This is a translation; the Chinese text is authoritative. Chinese original: [CON
 
 # AI Collaboration Constitution
 
-Version: v1.1.1 (2026-12-03). The Chinese text is authoritative; where a translation into another language differs from it, the Chinese text prevails.
+Version: v1.1.2 (2026-12-23). The Chinese text is authoritative; where a translation into another language differs from it, the Chinese text prevails.
 
 This constitution is adapted from the general parts of the Novel Writing Workshop constitution NWC-1.7 (public, MIT). A point-by-point comparison with the original is in the [source notes](docs/source.md); external empirical research and industry references are in [References and industry context](docs/references.md).
 
@@ -235,7 +235,7 @@ ACCEPTANCE: NOT_ACCEPTED
 ## 5. Revising this constitution
 
 - Once a project has adopted this constitution, changing it requires the principal's approval. The AI may draft changes but cannot make them take effect on its own (C07). A change raises the version number, goes into the changelog, and explains the reason and the impact.
-- When adapting it into a version for your own industry or team, you may replace the examples, name the specific files meant by "the project's rules" and "general practices", add notes for your industry, and add your industry's limits to a principle's "Exceptions" (adding limits does not count as changing the meaning of the principle). The meaning of Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, telling musts from recommendations and the five steps) and of each principle in Section 2 is not changed. Changing these makes it a different constitution: give it a new name, state that it is adapted from this constitution v1.1.1 (or the version used) and where it differs from it, and stop calling it the unmodified constitution.
+- When adapting it into a version for your own industry or team, you may replace the examples, name the specific files meant by "the project's rules" and "general practices", add notes for your industry, and add your industry's limits to a principle's "Exceptions" (adding limits does not count as changing the meaning of the principle). The meaning of Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, telling musts from recommendations and the five steps) and of each principle in Section 2 is not changed. Changing these makes it a different constitution: give it a new name, state that it is adapted from this constitution v1.1.2 (or the version used) and where it differs from it, and stop calling it the unmodified constitution.
 - When comparing an old and a new practice, if the new one changes this constitution, it must come with a record of the principal's approval; otherwise, do not say the new one is better.
 - Write each principle's "How it is applied" truthfully. Where a program checks it, name the program and what it checks. Where it is only written in documents with no means of enforcement, write "relies on people and the AI following it". Do not present something that relies on people following it as guarded by a program.
 - The authoritative text in this repository, when revised, likewise raises its version number and goes into [CHANGELOG.md](../CHANGELOG.md) (in Chinese), explaining the reason and the impact.

@@ -1,12 +1,12 @@
 """属性测试：把修过的 bug 写成对随机登记表都要成立的性质。
 
 每一类对应一个修过的 bug（提交号写在测试的说明里），先照文档写一个独立的“模型”算出该有的结果，
-再和 check 的输出比。用旧版本的脚本跑这些测试，对应的那一项会失败（见 PR 里的记录）。
+再和 check 的输出比。用旧版本的脚本跑这些测试，对应的那一项会失败（把环境变量 RCC_SCRIPT 指向旧脚本，可以自己看）。
 
   - 8b0dbdd：不加 --as-of 时拿登记表的 updated 当基准日；过期的临时规则还数进 in_force；
     open 条目只引了过期的规则也不算问题。
   - 7a8e274：过期加 pending 被当成“有现行规则”；关掉的条目也提醒“决定晚于期限”。
-    2026-12-12 作者定了被取代加 pending 照样算问题（原来不报，见 test_invariants 的 I8）。
+    v1.1.2 起被取代加 pending 照样算问题（原来不报，见 test_invariants 的 I8）。
   - e47d737：Windows 检出成 CRLF 以后量出来的字节数不同（脚本这边：换行和 BOM 不能改变核对结果）。
   - v1.0 的约定：登记表的形状再怪，check 也只给出信息，不抛异常。
 """
@@ -35,7 +35,7 @@ def model(register, reference):
     expired = [s["id"] for s in register["sources"]
                if s["status"] == "in_force" and s.get("expires") and s["expires"] < reference]
     in_force = sum(1 for s in register["sources"] if s["status"] == "in_force") - len(expired)
-    no_rule, superseded_only, late = set(), set(), set()
+    no_rule, superseded_only, superseded_pending, late = set(), set(), set(), set()
     for item in register["items"]:
         cited = [side["source"] for side in item["sides"]
                  if "source" in side and "text" not in side and side["source"] in status]
@@ -46,14 +46,15 @@ def model(register, reference):
             if has_expired and not in_force_live:
                 no_rule.add(item["id"])
             elif has_superseded and not in_force_live:
-                superseded_only.add(item["id"])
+                pending = any(status[s] == "pending" for s in cited)
+                (superseded_pending if pending else superseded_only).add(item["id"])
         decided = item.get("decided_by")
         if item["status"] == "decided" and decided and decided["who"] == "ai":
             for s in dict.fromkeys(cited):
                 if status[s] == "in_force" and expires[s] and expires[s] < decided["when"]:
                     late.add((item["id"], s))
     return {"expired": expired, "in_force": in_force, "no_rule": no_rule, "superseded_only": superseded_only,
-            "late": late}
+            "superseded_pending": superseded_pending, "late": late}
 
 
 def observed(result):
@@ -67,7 +68,8 @@ def observed(result):
             late.add((iid, sid))
     return {"expired": result["sources"].get("expired", []), "in_force": result["sources"]["in_force"],
             "no_rule": items_with("已过临时期限）"),
-            "superseded_only": items_with("只引了被取代的来源") | items_with("只有被取代的和委托人还没定的"),
+            "superseded_only": items_with("只引了被取代的来源"),
+            "superseded_pending": items_with("只有被取代的和委托人还没定的"),
             "late": late}
 
 
@@ -124,7 +126,7 @@ class Properties(unittest.TestCase):
             self.assertEqual(got["in_force"], want["in_force"], "seed %d" % seed)
 
     def test_an_open_item_needs_a_rule_in_force(self):
-        """8b0dbdd、7a8e274、2026-12-12 作者定的规矩：open 条目引了过期的或被取代的规则、又没有引一份现行的
+        """8b0dbdd、7a8e274、v1.1.2 的规矩：open 条目引了过期的或被取代的规则、又没有引一份现行的
         （pending 不算现行），是问题。别的情况都不报。"""
         for seed, rng in generate.cases("open", runs=generate.RUNS * 2):
             folder = self.folder()
@@ -133,6 +135,7 @@ class Properties(unittest.TestCase):
             got, want = observed(CR.check(generate.write(folder, register), folder, as_of=as_of)), model(register, as_of)
             self.assertEqual(got["no_rule"], want["no_rule"], "seed %d" % seed)
             self.assertEqual(got["superseded_only"], want["superseded_only"], "seed %d" % seed)
+            self.assertEqual(got["superseded_pending"], want["superseded_pending"], "seed %d" % seed)
 
     def test_the_late_decision_reminder_is_for_ai_decisions_only(self):
         """8b0dbdd、7a8e274：AI 定的（decided）条目，决定日期晚于所引 in_force 来源的期限时提醒复核；
@@ -207,9 +210,10 @@ class Properties(unittest.TestCase):
             register = generate.random_register(rng, folder)
             for item in register["items"]:
                 if rng.random() < 0.5:
-                    item["title"] = rng.choice(("一\n二", "三\r\n四", "五\r", "\n- **假条目**"))
+                    item["title"] = rng.choice(("一\n二", "三\r\n四", "五\r六", "\n- **假条目**"))
             path = generate.write(folder, register)
             text = CR.listing(path, "all", True)
+            self.assertNotIn("\r", text, "seed %d" % seed)
             heads = [line for line in text.split("\n") if line.startswith("- **")]
             self.assertEqual(len(heads), len(register["items"]), "seed %d" % seed)
             self.assertTrue(all(line == "" or line.startswith(("## ", "- ", "  - ", "没有。"))
