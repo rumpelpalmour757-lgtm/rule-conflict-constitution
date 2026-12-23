@@ -6,7 +6,7 @@
   - 8b0dbdd：不加 --as-of 时拿登记表的 updated 当基准日；过期的临时规则还数进 in_force；
     open 条目只引了过期的规则也不算问题。
   - 7a8e274：过期加 pending 被当成“有现行规则”；关掉的条目也提醒“决定晚于期限”。
-    2026-12-13 作者定了被取代加 pending 照样算问题（原来不报，见 test_invariants 的 I8）。
+    v1.1.2 起被取代加 pending 照样算问题（原来不报，见 test_invariants 的 I8）。
   - e47d737：Windows 检出成 CRLF 以后量出来的字节数不同（脚本这边：换行和 BOM 不能改变核对结果）。
   - v1.0 的约定：登记表的形状再怪，check 也只给出信息，不抛异常。
 """
@@ -126,7 +126,7 @@ class Properties(unittest.TestCase):
             self.assertEqual(got["in_force"], want["in_force"], "seed %d" % seed)
 
     def test_an_open_item_needs_a_rule_in_force(self):
-        """8b0dbdd、7a8e274、2026-12-13 作者定的规矩：open 条目引了过期的或被取代的规则、又没有引一份现行的
+        """8b0dbdd、7a8e274、v1.1.2 的规矩：open 条目引了过期的或被取代的规则、又没有引一份现行的
         （pending 不算现行），是问题。别的情况都不报。"""
         for seed, rng in generate.cases("open", runs=generate.RUNS * 2):
             folder = self.folder()

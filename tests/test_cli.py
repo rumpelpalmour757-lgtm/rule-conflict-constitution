@@ -18,7 +18,8 @@ class CommandLine(unittest.TestCase):
     def test_help_runs_under_isolated_mode_and_says_what_it_cannot_judge(self):
         code, out, err = run("--help")
         self.assertEqual(code, 0, err[-300:])
-        for word in ("check", "list", "collide", "conflict-register/1", "退出码", support.MARKER, support.MARKER_EN):
+        for word in ("check", "list", "collide", "conflict-register/1", "退出码", support.MARKER, support.MARKER_EN,
+                     "委托人还没定的（pending）都不算现行规则"):
             self.assertIn(word, out)
         self.assertIn("判断不了", out)
         for command in ("check", "list", "collide"):

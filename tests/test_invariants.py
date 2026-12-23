@@ -13,8 +13,7 @@
   I6  给 open 条目添一项引现行来源（in_force、没过期）的 sides，不会多出任何问题。
   I7  同一份输入跑两遍，结果一样（不依赖字典顺序、文件系统的列目录顺序等）。
   I8  过了期限的和被取代的一样，不算现行的来源；open 条目引了这两种之一，就要至少引一份现行的（pending 不算）。
-      84 种组合穷举。原来 [pending, 被取代的] 不报、[pending, 过期的] 报，是反例；2026-12-13 作者定了两种都报，
-      脚本照此改了。
+      84 种组合穷举。原来 [pending, 被取代的] 不报、[pending, 过期的] 报，是反例；v1.1.2 起两种都报。
 """
 
 from datetime import date
@@ -166,7 +165,7 @@ class Invariants(unittest.TestCase):
         """I8：open 条目引的来源里，把过了期限的换成被取代的（或反过来），报不报“没有现行规则”不变；
         都要至少有一份现行的（in_force、没过期），pending 不算。引 1 至 3 份来源、每份取 4 种状态之一，
         全部 84 种组合穷举。原来 [pending, 被取代的] 不报、[pending, 过期的] 报，是反例；
-        2026-12-13 作者定了两种都报。"""
+        v1.1.2 起两种都报。"""
         kinds = ("in_force", "expired", "superseded", "pending")
 
         def flagged(combo):
@@ -180,6 +179,10 @@ class Invariants(unittest.TestCase):
                     sources.append(external("x%d" % k, kind))
             item = open_item("C-1", ["x%d" % k for k in range(len(combo))])
             problems = self.run_check(register_of(sources, [item]), as_of="2026-06-01")["problems"]
+            for problem in problems:
+                if "只有被取代的和委托人还没定的" in problem:  # 这一条要写明怎么改
+                    for way in ("把现行的那一份也写进 sides", "旧版的 status 改回 in_force、去掉 superseded_by", "关掉这一条"):
+                        self.assertIn(way, problem)
             return any("C-1 是 open，但" in p for p in problems)
 
         cases = 0

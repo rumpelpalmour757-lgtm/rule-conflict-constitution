@@ -502,7 +502,8 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 if need(known, label + " 引了不存在的来源 %s" % shown(sid)):
                     cites_superseded = cites_superseded or by_id[sid].get("status") == "superseded"
                     cites_pending = cites_pending or by_id[sid].get("status") == "pending"
-                    # status 写错或没写的（上面已经报过）：它是不是现行的说不准，下面不说“没有现行的”
+                    # status 写错或没写的（上面已经报过）：它是不是现行的说不准，下面讲被取代来源的两句就不报
+                    # （讲过期的那一句照报）
                     cites_bad_status = cites_bad_status or by_id[sid].get("status") not in SOURCE_STATUS
                     # 现行的：status 是 in_force 且没过期限。委托人还没定的（pending）不算，
                     # 过了临时期限的和被取代的也不算。
