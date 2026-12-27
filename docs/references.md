@@ -8,7 +8,7 @@
 
 | 来源 | 日期与出处 | 核心结论 | 与本宪法的关系 |
 | --- | --- | --- | --- |
-| **Anthropic《Claude's new constitution》** | 2026-01-22（CC0 1.0），[公告](https://www.anthropic.com/news/claude-new-constitution) · [全文](https://www.anthropic.com/constitution) | 公告说：以前的版本是一组各自独立的原则，新版改为向模型说明为什么要这样做；表面上有冲突时，一般按四项的先后取舍：Broadly safe > Broadly ethical > Compliant with Anthropic's guidelines > Genuinely helpful。公告还说这份文件用在模型训练里 | 和本宪法第一节给七层和五步逐条写“理由”的做法同向；区别是那份文件用在模型训练里，本宪法是推理时读的文档 |
+| **Anthropic《Claude's constitution》第二版** | 2026-12-21（CC0 1.0），[全文](https://www.anthropic.com/constitution) · [公告](https://www.anthropic.com/news/updating-claudes-constitution) · [变更记录](https://github.com/anthropics/claude-constitution/blob/main/CHANGELOG.md) · [第一版](https://www.anthropic.com/constitution/v1)（2026-01） | 第一版表面上有冲突时，一般按 Broadly safe > Broadly ethical > Compliant with Anthropic's guidelines > Genuinely helpful 取舍。第二版不再围绕这四项排序，改成围绕 Claude 的角色和品格来写，但安全仍然最优先，另有几条不拿来权衡的硬约束；角色里拿不准时，问一个有德行、认真又能干的专业人士会怎么做。遇到互相冲突的运营方指令，一条放宽、一条收紧的，倾向照收紧的办。新加的多智能体一节说：没有权限的代理转来的批准只是“有人说批准了”，批准的权限不会随着往下转交而变大。文件用在模型训练里 | 逐条说明理由、把资料当信息不当指令、转来的批准不算批准，这几处和本宪法同向。不同的是用法：那份文件用来训练，主要靠模型的判断；本宪法是干活时现读的，几个 AI、几个人要能照同一套步骤得出同一个答案，所以保留写明的七层和五步 |
 | **OpenAI《Model Spec》2026-10-29 版** | 2026-10-29，[线上版](https://model-spec.openai.com/) · [当日版本](https://model-spec.openai.com/2026-10-29.html) · [GitHub](https://github.com/openai/model_spec)（本次没能打开，未核） | 全文按五项组织：忠于人类意图、最小化伤害、诚实透明、促进人类能动性、用心行事。指挥链（chain of command）的权威等级依次是 Root > System > Developer > User > Guideline；助手和工具消息、引用的或不可信的文字“默认没有权威”，只有适用的指令授给它们的那一点。文中有“支持人类监督与纠正”和沿用上下文、记忆与个性化的各节 | 和本宪法的优先顺序、“资料不是指令”同向；v1.1 把 **AI 长期记忆与自动摘要** 明文划进“资料不是指令”时参照了它。这些内容是不是这一版才第一次写进去，没有和更早的版本逐版比过，不作这个说法 |
 | **OpenAI《The Instruction Hierarchy》** | 2024-04-19，[arXiv:2404.13208](https://arxiv.org/abs/2404.13208) | 指出模型常把系统提示和不可信的用户、第三方文字当成同等优先，提出指令层级，并用生成的数据训练模型有选择地忽略低权限指令 | 是本宪法七层结构与“资料不是指令”在模型训练层的对应方案 |
 
@@ -47,8 +47,9 @@
 
 这一页随 v1.1 写成。v1.1 的英文页说这些材料“核实到 2026 年 12 月”，当时有两个链接是打不开的（Anthropic 公告和 NIST 公告的网址各写错一处），有几行的概括超出了出处的原话；v1.1.1（2026-12-03）更正，并把实际核对的范围写在这里：
 
-- **重新打开并读过的**：Anthropic 公告页；OpenAI Model Spec 2026-10-29 版里讲权威等级和五项的部分、各节标题；NIST 公告全文；OWASP 发布页和它提供下载的 PDF 里十个条目的名称；上面八篇 arXiv 论文的摘要页（标题、作者、日期、摘要）。Santos 等、ManyIH-Bench 两篇另查了正文里与上表有关的句子。
+- **重新打开并读过的**：当时的 Anthropic 第一版公告页；OpenAI Model Spec 2026-10-29 版里讲权威等级和五项的部分、各节标题；NIST 公告全文；OWASP 发布页和它提供下载的 PDF 里十个条目的名称；上面八篇 arXiv 论文的摘要页（标题、作者、日期、摘要）。Santos 等、ManyIH-Bench 两篇另查了正文里与上表有关的句子。
 - **链接状态**：上表的链接在 2026-12-03 逐个请求过，除一处外都返回 200；`github.com/openai/model_spec` 在核对用的网络环境里返回 403，没能打开，未核。
-- **没有核的**：各篇论文摘要之外的正文（上面点名的两处除外）；Anthropic 那份文件的全文；Model Spec 更早的各个版本（所以不说哪些内容是“首次”写入）；CaMeL 的发表会议（v1.1 写的“IEEE SaTML 2026”在 arXiv 页面上没有，论文正文没有查，已删去）。
+- **没有核的**：各篇论文摘要之外的正文（上面点名的两处除外）；Model Spec 更早的各个版本（所以不说哪些内容是“首次”写入）；CaMeL 的发表会议（v1.1 写的“IEEE SaTML 2026”在 arXiv 页面上没有，论文正文没有查，已删去）。
 - **v1.2 新加的七行**（2026-12-27）：都打开正文网页读过，用的是网页摘录工具，没有逐字通读全文，几篇很长的末尾没有读到；ConInstruct 的日期按 arXiv 编号写到月。上面旧的各行这次没有重核。另有一篇 *Canaries in the Harness*（arXiv:2612.30697）和主题直接相关，两次都没能打开，没有采用。
+- **2026-12-27 换掉的一行**：Anthropic 那一行原来写的是 2026 年 1 月的第一版，第二版已在 12 月 21 日发布。这次读了第二版全文、公告和变更记录；第一版只查了讲四项先后的段落。
 - “与本宪法的关系”一栏是本仓库自己的看法，不是那些出处的说法。
