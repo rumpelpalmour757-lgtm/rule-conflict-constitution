@@ -22,13 +22,23 @@ The principal is the person who hands this task to the AI and has the final say 
 
 For when you can only talk to the AI in a chat box.
 
-1. Paste the full text of [CARD.md](../CARD.md) into the AI's project instructions (some products call them custom instructions, a project description or a system prompt), or into the first message of the conversation. The card is under 5,000 bytes.
+1. Paste the full text of [CARD.md](../CARD.md) into the AI's project instructions (some products call them custom instructions, a project description or a system prompt). Only where there is a chat box and no project instructions, paste it into the first message: when a long conversation is compacted automatically, what was said only in the conversation may be dropped entirely, while project instructions are usually loaded again. The card is under 5,000 bytes.
 2. Then state clearly: who the principal is; which rule files this project has, and which version each one is; and which deliverables the principal has already accepted.
 3. Paste the content of the rule files and the accepted deliverables into the conversation where you can. For what does not fit, tell the AI what it has not been shown, so that it does not treat it as seen.
-4. When rules conflict, have the AI first tell musts from recommendations (when a recommendation collides with a must, the recommendation gives way), then decide by the five steps on the card, stating which step it used; for what cannot be decided, have it list it for you as in step 5. The register can be written by the AI in the conversation, following the format of [templates/conflict-register.json](../../templates/conflict-register.json), or written by hand as a table (see "When it cannot be decided" in [When rules conflict](conflict-resolution.md) for what it looks like).
-5. In this situation no program checks anything: write MECHANICAL among the four statuses truthfully as "UNTESTED (no program was run in this environment)", and the original wording and line numbers in the register are checked by a person.
+4. When there is more than one rule file, send one message on its own before any work starts, asking the AI only to find conflicts:
 
-The card is only a summary. In situations the card does not cover, the full text of the constitution prevails. In a long conversation, you can paste the card again.
+   ```text
+   Do not start the work yet. Read all the rules above and do one thing only: list the places where they say
+   different things about the same matter and cannot both be followed. For each, give both wordings and where
+   they are; first tell musts from recommendations as the card says, and where both are musts, say which step
+   decides it. If there are none, write "none found" and say which files you read.
+   ```
+
+   Asked on its own, an AI usually raises them; meeting them in the middle of the work, about half the time it does not mention them at all (for the basis, see Section 2 of [References and industry context](references.md)). What musts and recommendations sort out, and what steps 1, 3 and 4 decide, you only need to look over; mismatches at step 2 and whatever reaches step 5 are yours to decide. It may also report conflicts that are not there, so check them against the wording.
+5. When rules conflict, have the AI first tell musts from recommendations (when a recommendation collides with a must, the recommendation gives way), then decide by the five steps on the card, stating which step it used; for what cannot be decided, have it list it for you as in step 5. The register can be written by the AI in the conversation, following the format of [templates/conflict-register.json](../../templates/conflict-register.json), or written by hand as a table (see "When it cannot be decided" in [When rules conflict](conflict-resolution.md) for what it looks like).
+6. In this situation no program checks anything: write MECHANICAL among the four statuses truthfully as "UNTESTED (no program was run in this environment)", and the original wording and line numbers in the register are checked by a person.
+
+The card is only a summary. In situations the card does not cover, the full text of the constitution prevails. When the conversation has been compacted, or the work continues in a new one, paste again the card, what you have decided and the limits still in force; do not count on the summary to carry them over ("A summary does not replace the original" in Section 1 of the constitution).
 
 ## Can upload files: upload the constitution and the resolution practice together
 
@@ -66,6 +76,17 @@ When using it on your own project:
 
 For each command's arguments, output and exit codes, see the last section of [When rules conflict](conflict-resolution.md); for 2026 empirical studies and industry benchmarks, see [References and industry context](references.md). The tests are run on Linux and on GitHub CI (Python 3.9 and 3.13 on Ubuntu, Python 3.13 on `windows-latest`); how far each version was actually run is in the [changelog](../../CHANGELOG.md). v1.1 said they had been run "locally on Windows 11 (Python 3.12)"; the repository holds no record of that run and it has not been re-verified. macOS has not been verified. On Windows, `python3` in the commands may need to be replaced with `py` or `python`. This repository has continuous integration set up on GitHub, but it only runs this repository's own tests and does not check the registers in your project; if you want `check` to run automatically before each commit in your project, you have to set that up yourself.
 
+## How to write rules so that an AI is more likely to follow them
+
+These points come from several 2026 tests and the official Claude Code documentation (for sources and limits, see Section 3 of [References and industry context](references.md)). Models differ widely; when unsure, try it a few times on the AI you use.
+
+- **Say directly what to do.** "Attachments are PDF" is more likely to be followed than "if the other side has not said otherwise, attachments are best in PDF". In one test, "if ... then ..." wording did worse than direct wording in all three combinations where a difference showed; "never ..." wording was the worst on two of the models. Where there really is a condition, write the condition; do not drop an exception for the sake of directness.
+- **Make it checkable.** "Each risk states its cause, impact and response" can be checked; "describe risks clearly" cannot.
+- **Do not write "as far as possible" for a must.** The constitution tells musts from recommendations first, and what is written as "recommended" or "as far as possible" gives way.
+- **Reasons are for people, and help an AI judge cases not written down, but they do not guarantee that the rule is followed more often.** In the same test, adding a reason raised compliance on one model and lowered it on another.
+- **When many places have to change in one go, check in batches.** In one test, each additional function written in a session was tied to slightly higher odds of missing the rule. Do not check only the first few.
+- **For what must never happen, do not rely on written rules alone.** Block it with permissions, approvals or automatic checks.
+
 ## How to lay out the guideline files and the register
 
 A suggested layout (the same as in [examples/help-center](../examples/README.md)):
@@ -86,15 +107,15 @@ your-project/
 
 ## Adapting it into a version for your own industry
 
-Section 5 of the constitution sets the rules for adapting it: you may replace the examples, name specific files, and add notes for your industry; the meaning of Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, telling musts from recommendations and the five steps) and of each principle in Section 2 is not changed. In practice:
+Section 5 of the constitution sets the rules for adapting it: you may replace the examples, name specific files, and add notes for your industry; the meaning of Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, a summary does not replace the original, telling musts from recommendations and the five steps) and of each principle in Section 2 is not changed. In practice:
 
 1. Copy [CONSTITUTION.md](../CONSTITUTION.md) and [CARD.md](../CARD.md).
-2. In the version line, state that this is an adapted version, for example "the legal team's adapted version of v1.1.2, edition 1", and state that it is adapted from this constitution v1.1.2 (or the version used).
+2. In the version line, state that this is an adapted version, for example "the legal team's adapted version of v1.2, edition 1", and state that it is adapted from this constitution v1.2 (or the version used).
 3. Replace the examples with ones from your industry: customer service could become medical record summaries, a coding standard could become notes on construction drawings. When replacing an example, each example must still show what the original step means.
 4. Name the specific files meant by "the project's rules" and "general practices", for example "general practices means the firm's *Document Format Guidelines*, 2026 edition".
 5. Where a principle needs extra limits in your industry, write them in that principle's "Exceptions" or in an added note. For example, some industries do not want the AI to add content on its own; under C04's exceptions you can write "no new clauses without the principal's consent"; you can also write in a few examples from your industry of what does not count as a small matter there (C11) and which choices cannot be undone (C12).
 6. The adapted version needs the principal's approval and goes into the changelog, stating what was changed and why. Change the card and the constitution together, and keep the terms the same in both.
 
-If what you want to change is Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, telling musts from recommendations and the five steps), or the meaning of a principle (not just adding limits), that is already a different constitution: give it a new name, state that it is adapted from this constitution v1.1.2 (or the version used) and where it differs from it, and stop calling it the unmodified constitution.
+If what you want to change is Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, a summary does not replace the original, telling musts from recommendations and the five steps), or the meaning of a principle (not just adding limits), that is already a different constitution: give it a new name, state that it is adapted from this constitution v1.2 (or the version used) and where it differs from it, and stop calling it the unmodified constitution.
 
 Also note: [scripts/conflict_register.py](../../scripts/conflict_register.py) is built around this constitution's five steps. For items the AI decided in the register, `rule_applied` can only be 1 to 4, and only the principal can decide at step 5. If an adapted version changes the number of steps or their numbering, the script, its error messages and its tests must all be changed to match.

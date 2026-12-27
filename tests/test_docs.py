@@ -157,6 +157,25 @@ class CardAndSteps(unittest.TestCase):
             with self.subTest(name=name, needle=needle):
                 self.assertIn(needle, (support.REPO / name).read_text(encoding="utf-8"))
 
+    def test_the_reread_rule_is_in_the_text_and_on_the_card(self):
+        # 压缩以后要重读原文：宪法写全，卡片要有一句。卡片精简过字数，免得以后被挤掉。
+        for name, needles in (("CONSTITUTION.md", ("**摘要替代不了原文。**", "核不到的不算数", "不算数")),
+                              ("CARD.md", ("对话压缩、换会话后，先重读本卡",)),
+                              ("en/CONSTITUTION.md", ("**A summary does not replace the original.**",
+                                                      "counts only once it has been checked at the source it names")),
+                              ("en/CARD.md", ("After compaction or in a new session, reread this card",))):
+            text = (support.REPO / name).read_text(encoding="utf-8")
+            for needle in needles:
+                with self.subTest(name=name, needle=needle):
+                    self.assertIn(needle, text)
+
+    def test_both_reference_pages_cite_the_same_sources(self):
+        import re as _re
+        links = [sorted(_re.findall(r"\]\((https?://[^)]+)\)", (support.REPO / name).read_text(encoding="utf-8")))
+                 for name in ("docs/references.md", "en/docs/references.md")]
+        self.assertGreater(len(links[0]), 15)
+        self.assertEqual(*links)
+
     def test_the_five_steps_keep_their_numbers(self):
         # 登记表里 AI 定的条目写 rule_applied 1 至 4，第 5 步只能由委托人定；脚本认的是这个编号。
         steps = ("委托人最新的明确决定", "核实过的规定胜过没核实的描述", "专门的胜过通用的", "同样具体的，日期新的胜过旧的",
