@@ -281,7 +281,7 @@ python3 -I -B scripts/conflict_register.py check examples/help-center/conflict-r
 `--texts-root` 是成果路径的起点目录；可选加 `--as-of YYYY-MM-DD` 指定核查临时规则 `expires` 的基准日期（不给时按运行那一天，本机日期）。输出一段 JSON：
 
 - `status`：`OK` 或 `FAIL`；`problems`：每个问题一句话。
-- `warnings`：哪些没有核、哪些临时规则已过 `expires`，以及可能写错了的地方。没给 `--texts-root`（而登记表列了成果），成果一边的行号和原句就不核，这里提醒一句；引了外部依据或没写 `file` 的来源，那些原句核不了，这里写明“引它的 N 处原句没有核”；读到的本地来源没记 `sha256`、没有本地文件的来源写了 `sha256`、有不认识的键、`in_force` 来源过了 `expires`（以及同时还引着别的现行来源的 `open` 条目、决定日期晚于期限的 AI 决定，限 `decided` 的条目，`closed` 的不提醒），也各提醒一句。`warnings` 不影响退出码；`open` 条目引了过期的来源、而引的规则来源里没有现行的（剩下的也是过期的、被取代的或 `pending` 的），不在这里，在 `problems` 里，退出码是 1。
+- `warnings`：哪些没有核、哪些临时规则已过 `expires`，以及可能写错了的地方。没给 `--texts-root`（而登记表列了成果），成果一边的行号和原句就不核，这里提醒一句；引了外部依据或没写 `file` 的来源，那些原句核不了，这里写明“引它的 N 处原句没有核”；读到的本地来源没记 `sha256`、没有本地文件的来源写了 `sha256`、有不认识的键、`in_force` 来源过了 `expires`（以及同时还引着别的现行来源的 `open` 条目、决定日期晚于期限的 AI 决定，限 `decided` 的条目，`closed` 的不提醒），也各提醒一句；规则一边的 `quote` 写了却是空的、`conflict` 不到两条必须却还是 `open`、`conflict` 各边引同一句话、`mismatch` 既没引成果也没引外部依据的，同样各提醒一句，请人复核。`warnings` 不影响退出码；`open` 条目引了过期的来源、而引的规则来源里没有现行的（剩下的也是过期的、被取代的或 `pending` 的），不在这里，在 `problems` 里，退出码是 1。
 - `counts`：各状态的条目数；`kinds`：各种类的条目数。
 - `sources`：现行、被取代、待定的来源各几份（已过临时期限的不数进现行）；`stale` 是登记之后改过的来源 id；`digests` 是每份读到的本地来源现在的摘要；登记表里有 `expires` 或给了 `--as-of` 时，额外包含 `expired`（已过期的来源 id）、`reference_date`（核期限用的那一天）和 `reference_date_from`（`as_of` 是 `--as-of` 给的，`today` 是运行那一天），给了 `--as-of` 的还有 `as_of`。
 - `texts_checked`：成果一边核了没有。

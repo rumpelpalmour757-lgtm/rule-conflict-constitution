@@ -502,6 +502,57 @@ class SourceDetails(CheckCase):
 
 
 class Paths(CheckCase):
+    def warned(self, change, needle):
+        """改过的登记表照样 OK；返回提到 needle 的提醒有几句。"""
+        result = self.check_full(register=support.changed(change))
+        self.assertEqual(result["status"], "OK", result["problems"])
+        return sum(needle in warning for warning in result["warnings"])
+
+    def test_a_blank_rule_quote_is_warned(self):
+        for blank in ("", "  \n"):
+            self.assertEqual(self.warned(lambda r: r["items"][0]["sides"][0].update(quote=blank), "quote 是空的"), 1)
+        self.assertEqual(self.warned(lambda r: r["items"][0]["sides"][0].pop("quote"), "quote 是空的"), 0)
+
+    def test_an_open_conflict_needs_two_musts(self):
+        def strengths(*values, status="open"):
+            def change(register):
+                for side, value in zip(register["items"][0]["sides"], values):
+                    if value is not None:
+                        side["strength"] = value
+                if status == "closed":
+                    item = register["items"][0]
+                    item["status"], item["resolution"] = "closed", "建议让位。"
+            return change
+
+        for values, expected in ((("must", "should"), 1), (("should", "should"), 1), (("must", "must"), 0),
+                                 (("must", None), 0), ((None, None), 0)):
+            with self.subTest(values=values):
+                self.assertEqual(self.warned(strengths(*values), "不到两条"), expected)
+        self.assertEqual(self.warned(strengths("must", "should", status="closed"), "不到两条"), 0)
+
+    def test_two_musts_and_a_should_are_still_a_conflict(self):
+        def change(register):
+            sides = register["items"][0]["sides"]
+            sides[0]["strength"] = sides[1]["strength"] = "must"
+            sides.append({"source": "finance", "where": "附录", "strength": "should"})
+        self.assertEqual(self.warned(change, "不到两条"), 0)
+
+    def test_a_conflict_that_quotes_one_sentence_twice_is_warned(self):
+        def change(register):
+            register["items"][0]["sides"][1] = dict(register["items"][0]["sides"][0])
+        self.assertEqual(self.warned(change, "同一句话"), 1)
+        self.assertEqual(self.warned(lambda r: None, "同一句话"), 0)
+
+    def test_a_mismatch_without_a_text_is_warned(self):
+        def cite(source):
+            def change(register):
+                register["items"][1]["sides"][1] = {"source": source, "where": "附录"}
+            return change
+        self.assertEqual(self.warned(cite("layout"), "却没有引成果"), 1)
+        # 规则转述外部标准、和标准原文对不上，也可以记成 mismatch（裁决第 2 步）。
+        self.assertEqual(self.warned(cite("finance"), "却没有引成果"), 0)
+        self.assertEqual(self.warned(lambda r: None, "却没有引成果"), 0)
+
     def test_a_path_that_is_a_directory_is_not_called_missing(self):
         target = self.dir / "rules" / "layout.md"
         target.unlink()

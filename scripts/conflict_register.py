@@ -15,7 +15,8 @@
           过了期限的、被取代的、委托人还没定的（pending）都不算现行规则：open 条目引了过期的或被取代的来源、
           引的规则来源里又没有一份现行的，算问题（退出码 1）。
           给了 --texts-root，再核成果一边的行号和原句。
-          warnings 里提醒没有核的地方、已过期的临时规则和可能写错的地方（不认识的键、没记 sha256 的本地来源）。
+          warnings 里提醒没有核的地方、已过期的临时规则和可能写错的地方（不认识的键、没记 sha256 的本地来源、
+          空的原句，以及一条必须一条建议却还等委托人定、各边引同一句话、mismatch 没引成果这三种条目）。
           登记表里没有 expires、也没给 --as-of 时不看日期，输出和日期无关。
   list    REGISTER [--status open|decided|closed|all] [--markdown]
           列出条目，默认列还没定的（open）。--markdown 出一张给委托人看的核对单，
@@ -37,7 +38,8 @@
   0  check 没发现问题（warnings 只是提醒，不影响退出码）；list 列出来了；
      collide 每份登记的成果都读到了（有没有命中都是 0）。
   1  check 发现了问题；登记表找不到、不是 UTF-8、不是标准的 JSON 或格式不对；
-     collide 有成果找不到、读不了，或登记表没列成果（结果里 complete 是 false）。
+     collide 有成果找不到、读不了，或登记表没列成果（结果里 complete 是 false）；
+     输出接到的命令（比如 head）提前关掉了管道，没有写完。
   2  命令用法不对。
 
 它只核对登记表自己写的话和它点名的文件对不对得上。规则写得好不好、该不该留、
@@ -49,6 +51,7 @@ import codecs
 from datetime import date
 import json
 import math
+import os
 from pathlib import Path
 import re
 import stat
@@ -525,6 +528,8 @@ def _check(register_path, texts_root, as_of=None, today=None):
                         need(quote in source_text[sid], label + "：原句在 %s 里找不到" % by_id[sid].get("file"))
                     elif sid in no_file:
                         unchecked[sid] = unchecked.get(sid, 0) + 1
+                elif isinstance(quote, str) and not text_of(quote):
+                    warnings.append(label + "：quote 是空的，原句没有核；写上原句，或者整项不写")
             elif "text" in side:
                 tid = side["text"]
                 known = isinstance(tid, str) and tid in known_texts
@@ -541,6 +546,7 @@ def _check(register_path, texts_root, as_of=None, today=None):
             else:
                 problems.append(label + " 必须引一个来源（source）或一份成果（text）")
         status = item.get("status")
+        warnings.extend(doubtful_sides(iid, kind, status, sides, by_id))
         if need(isinstance(status, str) and status in ITEM_STATUS,
                 "条目 %s：status 必须是 %s 之一" % (iid, "、".join(ITEM_STATUS))):
             counts[status] += 1
@@ -603,6 +609,29 @@ def _check(register_path, texts_root, as_of=None, today=None):
             "counts": counts, "kinds": kinds,
             "sources": sources_summary,
             "texts_checked": texts_checked}
+
+
+def doubtful_sides(iid, kind, status, sides, by_id):
+    """两边的写法和宪法的规矩对不上、但不好断定写错了的，只提醒。形状不对的留给上面报。"""
+    sides = [side for side in sides if isinstance(side, dict)] if isinstance(sides, list) else []
+    rules = [side for side in sides if "source" in side and "text" not in side]
+    texts = [side for side in sides if "text" in side]
+    found = []
+    if kind == "conflict" and not texts and len(rules) >= 2:
+        strengths = [side.get("strength") for side in rules]
+        if status == "open" and all(isinstance(s, str) and s in STRENGTHS for s in strengths) \
+                and strengths.count("must") <= 1:
+            found.append("条目 %s 是 open，但各边里写 must（必须）的不到两条：建议撞上必须，建议让位，两条都是建议的按目的选一条，"
+                         "都不算打架，不用交委托人定；请复核两边的强弱，或者关掉这一条" % iid)
+        quotes = [side.get("quote") for side in rules]
+        if all(isinstance(q, str) and q.strip() for q in quotes) and len({q.strip() for q in quotes}) == 1:
+            found.append("条目 %s 各边引的是同一句话，看不出哪里打架；请核对 quote" % iid)
+    if kind == "mismatch" and rules and not texts \
+            and not any(isinstance(side["source"], str) and by_id.get(side["source"], {}).get("external") is True
+                        for side in rules):
+        found.append("条目 %s 是 mismatch（规则里的描述和已采纳的成果对不上），却没有引成果（text）；"
+                     "补上对不上的那一处成果，或者改 kind" % iid)
+    return found
 
 
 def check_decided_by(iid, decided, kind, need, warnings):
@@ -872,5 +901,17 @@ def main(argv=None, today=None):
     return 0 if result["complete"] else 1
 
 
+def run():
+    """跑 main；输出接到 head 这类提前关掉管道的命令时安静地退出 1，不打出 Python 的出错堆栈。"""
+    try:
+        code = main()
+        sys.stdout.flush()
+        return code
+    except BrokenPipeError:
+        # 退出时 Python 还会再写一次缓冲区，先把标准输出接到空设备。
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())

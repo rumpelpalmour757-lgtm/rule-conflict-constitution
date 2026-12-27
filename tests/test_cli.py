@@ -51,6 +51,19 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn(b"Traceback", path.stderr)
         self.assertIn("找不到登记表", json.loads(path.stdout.decode("utf-8"))["problems"][0])
 
+    @unittest.skipIf(support.WINDOWS, "Windows 上管道提前关掉时报的错不一样，没有核过")
+    def test_a_closed_pipe_ends_quietly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            register = support.make_project(tmp)
+            for args in (["list", str(register), "--status", "all"], ["check", str(register)]):
+                with self.subTest(args=args[0]):
+                    reader, writer = os.pipe()
+                    os.close(reader)
+                    done = subprocess.run([sys.executable, "-I", "-B", str(support.SCRIPT)] + args,
+                                          stdout=writer, stderr=subprocess.PIPE)
+                    os.close(writer)
+                    self.assertEqual((done.returncode, done.stderr), (1, b""))
+
     def test_only_the_standard_library_is_imported(self):
         tree = ast.parse(support.SCRIPT.read_text(encoding="utf-8"))
         names = set()
@@ -59,8 +72,8 @@ class CommandLine(unittest.TestCase):
                 names.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
                 names.add(node.module.split(".")[0])
-        allowed = {"argparse", "codecs", "datetime", "difflib", "hashlib", "json", "math", "pathlib", "re", "stat",
-                   "sys"}
+        allowed = {"argparse", "codecs", "datetime", "difflib", "hashlib", "json", "math", "os", "pathlib", "re",
+                   "stat", "sys"}
         self.assertLessEqual(names, allowed, names - allowed)
 
     def test_the_wording_is_the_general_one(self):
