@@ -41,7 +41,7 @@ The AI may decide steps 1–4; step 5 is the principal's alone, as are disagreem
 
 ## The four statuses
 
-Independent, never merged into "passed". Use only these values; unrun checks (or when no program can run) are UNTESTED.
+Independent, never merged into "passed". Use only these values; unrun checks are UNTESTED, and so is MECHANICAL when no program can run.
 
 - **INPUT_READY**: materials, accepted work and rules present and unaltered. READY / BLOCKED.
 - **MECHANICAL**: declared machine checks run on final files. GREEN / RED / UNTESTED / STALE.

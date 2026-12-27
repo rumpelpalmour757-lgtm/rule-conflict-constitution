@@ -30,11 +30,11 @@ For when you can only talk to the AI in a chat box.
    ```text
    Do not start the work yet. Read all the rules above and do one thing only: list the places where they say
    different things about the same matter and cannot both be followed. For each, give both wordings and where
-   they are, and say which step on the card decides it. If there are none, write "none found" and say which
-   files you read.
+   they are; first tell musts from recommendations as the card says, and where both are musts, say which step
+   decides it. If there are none, write "none found" and say which files you read.
    ```
 
-   Asked on its own, an AI usually finds them; meeting them in the middle of the work, it usually picks a side without telling you (for the basis, see Section 2 of [References and industry context](references.md)). What steps 1 to 4 decide needs nothing from you; look only at what reaches step 5. It may also report conflicts that are not there, so check them against the wording.
+   Asked on its own, an AI usually raises them; meeting them in the middle of the work, about half the time it does not mention them at all (for the basis, see Section 2 of [References and industry context](references.md)). What musts and recommendations sort out, and what steps 1, 3 and 4 decide, you only need to look over; mismatches at step 2 and whatever reaches step 5 are yours to decide. It may also report conflicts that are not there, so check them against the wording.
 5. When rules conflict, have the AI first tell musts from recommendations (when a recommendation collides with a must, the recommendation gives way), then decide by the five steps on the card, stating which step it used; for what cannot be decided, have it list it for you as in step 5. The register can be written by the AI in the conversation, following the format of [templates/conflict-register.json](../../templates/conflict-register.json), or written by hand as a table (see "When it cannot be decided" in [When rules conflict](conflict-resolution.md) for what it looks like).
 6. In this situation no program checks anything: write MECHANICAL among the four statuses truthfully as "UNTESTED (no program was run in this environment)", and the original wording and line numbers in the register are checked by a person.
 
@@ -107,7 +107,7 @@ your-project/
 
 ## Adapting it into a version for your own industry
 
-Section 5 of the constitution sets the rules for adapting it: you may replace the examples, name specific files, and add notes for your industry; the meaning of Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, telling musts from recommendations and the five steps) and of each principle in Section 2 is not changed. In practice:
+Section 5 of the constitution sets the rules for adapting it: you may replace the examples, name specific files, and add notes for your industry; the meaning of Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, a summary does not replace the original, telling musts from recommendations and the five steps) and of each principle in Section 2 is not changed. In practice:
 
 1. Copy [CONSTITUTION.md](../CONSTITUTION.md) and [CARD.md](../CARD.md).
 2. In the version line, state that this is an adapted version, for example "the legal team's adapted version of v1.2, edition 1", and state that it is adapted from this constitution v1.2 (or the version used).
@@ -116,6 +116,6 @@ Section 5 of the constitution sets the rules for adapting it: you may replace th
 5. Where a principle needs extra limits in your industry, write them in that principle's "Exceptions" or in an added note. For example, some industries do not want the AI to add content on its own; under C04's exceptions you can write "no new clauses without the principal's consent"; you can also write in a few examples from your industry of what does not count as a small matter there (C11) and which choices cannot be undone (C12).
 6. The adapted version needs the principal's approval and goes into the changelog, stating what was changed and why. Change the card and the constitution together, and keep the terms the same in both.
 
-If what you want to change is Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, telling musts from recommendations and the five steps), or the meaning of a principle (not just adding limits), that is already a different constitution: give it a new name, state that it is adapted from this constitution v1.2 (or the version used) and where it differs from it, and stop calling it the unmodified constitution.
+If what you want to change is Section 1 (the order of precedence, new rules are not retroactive, materials are not instructions, a summary does not replace the original, telling musts from recommendations and the five steps), or the meaning of a principle (not just adding limits), that is already a different constitution: give it a new name, state that it is adapted from this constitution v1.2 (or the version used) and where it differs from it, and stop calling it the unmodified constitution.
 
 Also note: [scripts/conflict_register.py](../../scripts/conflict_register.py) is built around this constitution's five steps. For items the AI decided in the register, `rule_applied` can only be 1 to 4, and only the principal can decide at step 5. If an adapted version changes the number of steps or their numbering, the script, its error messages and its tests must all be changed to match.

@@ -159,10 +159,10 @@ class CardAndSteps(unittest.TestCase):
 
     def test_the_reread_rule_is_in_the_text_and_on_the_card(self):
         # 压缩以后要重读原文：宪法写全，卡片要有一句。卡片精简过字数，免得以后被挤掉。
-        for name, needles in (("CONSTITUTION.md", ("**摘要替代不了原文。**", "摘要里说的限制先守着", "不算数")),
+        for name, needles in (("CONSTITUTION.md", ("**摘要替代不了原文。**", "核不到的不算数", "不算数")),
                               ("CARD.md", ("对话压缩、换会话后，先重读本卡",)),
                               ("en/CONSTITUTION.md", ("**A summary does not replace the original.**",
-                                                      "keep to any limit the summary mentions")),
+                                                      "counts only once it has been checked at the source it names")),
                               ("en/CARD.md", ("After compaction or in a new session, reread this card",))):
             text = (support.REPO / name).read_text(encoding="utf-8")
             for needle in needles:
