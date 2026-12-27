@@ -170,13 +170,11 @@ class CardAndSteps(unittest.TestCase):
                     self.assertIn(needle, text)
 
     def test_the_three_v13_passages_are_in_both_languages(self):
-        # v1.3 补的三处：能都照做的不算打架、拦路的规则照样算数、授权转手不会变大。卡片只留第一处。
+        # v1.3 补的三处：能都照做的不算打架、拦路的规则照样算数、授权转手不会变大。卡片放不下，不写。
         for name, needles in (("CONSTITUTION.md", ("**先看能不能都照做。**", "**拦路的规则照样算数。**", "授权转手不会变大")),
-                              ("CARD.md", ("能都照做的不算打架",)),
                               ("en/CONSTITUTION.md", ("**First, see whether both can be followed.**",
                                                       "**A rule that stands in the way still counts.**",
-                                                      "Authorization does not grow as it is passed on")),
-                              ("en/CARD.md", ("if both can be followed, no conflict",))):
+                                                      "Authorization does not grow as it is passed on"))):
             text = (support.REPO / name).read_text(encoding="utf-8")
             for needle in needles:
                 with self.subTest(name=name, needle=needle):

@@ -53,7 +53,8 @@ The English translation uses the terms below throughout. When a term in the Engl
 | 规定 | requirement | What should be done from now on |
 | 描述 | description | What already is, or what something else says |
 | 强弱 | strength | The `strength` field |
-| 先分强弱 | first, tell musts from recommendations | |
+| 先看能不能都照做 | see whether both can be followed | |
+| 先分强弱 | tell musts from recommendations | |
 | 必须 | must | `must` |
 | 建议 | recommendation | `should`; in the decision sheet, 必须 and 建议 are shown as "（必须）" and "（建议）". Where it is about the weight of a participant's words ("资料或建议"), it is translated "suggestions" |
 | 打架、冲突 | conflict | |
