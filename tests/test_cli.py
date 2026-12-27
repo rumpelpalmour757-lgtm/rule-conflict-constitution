@@ -55,7 +55,8 @@ class CommandLine(unittest.TestCase):
     def test_a_closed_pipe_ends_quietly(self):
         with tempfile.TemporaryDirectory() as tmp:
             register = support.make_project(tmp)
-            for args in (["list", str(register), "--status", "all"], ["check", str(register)]):
+            for args in (["list", str(register), "--status", "all"], ["check", str(register)],
+                         ["check", "--help"]):
                 with self.subTest(args=args[0]):
                     reader, writer = os.pipe()
                     os.close(reader)
@@ -63,6 +64,16 @@ class CommandLine(unittest.TestCase):
                                           stdout=writer, stderr=subprocess.PIPE)
                     os.close(writer)
                     self.assertEqual((done.returncode, done.stderr), (1, b""))
+
+    def test_no_standard_output_is_not_an_error(self):
+        # pythonw 运行，或者标准输出被关掉时，sys.stdout 是 None。
+        with tempfile.TemporaryDirectory() as tmp:
+            register = support.make_project(tmp)
+            code = ("import runpy, sys; sys.stdout = None; sys.argv = sys.argv[1:]; "
+                    "runpy.run_path(sys.argv[0], run_name='__main__')")
+            done = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(support.SCRIPT), "list", str(register)],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual((done.returncode, done.stderr), (0, b""))
 
     def test_only_the_standard_library_is_imported(self):
         tree = ast.parse(support.SCRIPT.read_text(encoding="utf-8"))
