@@ -904,8 +904,12 @@ def main(argv=None, today=None):
 def run():
     """跑 main；输出接到 head 这类提前关掉管道的命令时安静地退出 1，不打出 Python 的出错堆栈。"""
     try:
-        code = main()
-        sys.stdout.flush()
+        try:
+            code = main()
+        except SystemExit as stop:  # argparse 打完 --help 或用法错误时这样退出
+            code = stop.code
+        if sys.stdout is not None:  # 没有标准输出时（pythonw、标准输出被关掉）Python 给的是 None
+            sys.stdout.flush()
         return code
     except BrokenPipeError:
         # 退出时 Python 还会再写一次缓冲区，先把标准输出接到空设备。
