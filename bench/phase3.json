@@ -1,0 +1,83 @@
+{
+ "python": "3.13.18",
+ "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+ "cpus": 4,
+ "script_sha256": "a35e7cae56fc319fafc6185b5fa132f7c66390ea59868e3af5d1065fe2c687f1",
+ "benchmark_sha256": "8bba310c7a83d12dd00391967d096b2b8d524e4f3b9002098ef15e7f50f9f89b",
+ "code": {
+  "有效行": 772,
+  "函数": 59,
+  "分支": 309,
+  "最长的函数": "collide（47 行）"
+ },
+ "scenarios": {
+  "命令行": {
+   "p50": 45.405,
+   "p99": 69.237,
+   "samples": 102,
+   "throughput": 20.8,
+   "unit": "次/秒",
+   "digest": "d85cfe851da42e34399497a444b422aecda52a5762eafee4190a54e32f20cb37"
+  },
+  "check 普通": {
+   "p50": 58.439,
+   "p99": 72.769,
+   "samples": 102,
+   "throughput": 17336.8,
+   "unit": "条目/秒",
+   "digest": "ca07c91d44dde8d04752833d6b08c90e38aba2b771bb17c602d5785c90276b9c",
+   "python_mb": 5.79,
+   "process_mb": 27.8
+  },
+  "list 普通": {
+   "p50": 15.918,
+   "p99": 26.709,
+   "samples": 102,
+   "throughput": 60052.9,
+   "unit": "条目/秒",
+   "digest": "e088511d62f93760f1407b18575015b720bb16f53ee97e984fa3aa28858d350e",
+   "python_mb": 5.49,
+   "process_mb": 26.9
+  },
+  "collide 普通": {
+   "p50": 23.838,
+   "p99": 29.592,
+   "samples": 102,
+   "throughput": 824562.0,
+   "unit": "行/秒",
+   "digest": "4d5e36b79fae7cdb46ec239c05c41da1fd9f4b8f01453466dfb82a4c383ae0a0",
+   "python_mb": 5.75,
+   "process_mb": 29.0
+  },
+  "check 长链": {
+   "p50": 304.914,
+   "p99": 461.312,
+   "samples": 102,
+   "throughput": 6326.9,
+   "unit": "来源/秒",
+   "digest": "3e1b519f1c30c73be3f3938c748088e319d9fcf3f30dfb6f39e1550a2c3b9649",
+   "python_mb": 2.93,
+   "process_mb": 24.4
+  },
+  "check 大文件": {
+   "p50": 43.427,
+   "p99": 60.63,
+   "samples": 102,
+   "throughput": 44801.2,
+   "unit": "条目/秒",
+   "digest": "423bc885b58411bdd30fb60b5ec8a9546e1b7846d0def8b1431e0d5a8b6e2c89",
+   "python_mb": 6.31,
+   "process_mb": 27.6
+  },
+  "collide 多词": {
+   "p50": 165.41,
+   "p99": 259.998,
+   "samples": 102,
+   "throughput": 118663.8,
+   "unit": "行/秒",
+   "digest": "870f291b503e72600af81d514bea91c86b5ae82f5a57c13c43cad7b682f9dd2c",
+   "python_mb": 2.41,
+   "process_mb": 23.9
+  }
+ }
+}
