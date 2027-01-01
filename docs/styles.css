@@ -906,7 +906,7 @@ pre.code-block.card-pre {
   flex-shrink: 0;
 }
 
-/* 真实案例浏览器 */
+/* 示例案例浏览器 */
 .case-list {
   display: grid;
   gap: 9px;

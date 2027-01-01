@@ -42,6 +42,8 @@ jobs:
             ref="$(git rev-list -n 1 "refs/tags/$TAG")"
           else
             ref="$GITHUB_SHA"
+            # 新版本发布前，各处显示的版本、项数要一致，验证记录要改成这一版的。
+            python3 -I -B tools/sync_docs.py --check
           fi
           echo "打包用的提交：$ref"
           mkdir -p "$RUNNER_TEMP/assets"

@@ -52,7 +52,7 @@
 无需本地配置，可直接打开 [线上双语交互展示台（GitHub Pages）](https://rumpelpalmour757-lgtm.github.io/rule-conflict-constitution/)，或在下载发布包后离线双击 [docs/index.html](docs/index.html)（零外部依赖、支持中英即时切换与明暗双主题）：
 
 - **七层优先顺序浏览**：逐层查看约束关系与“资料不是指令”“诚实交代”底线。
-- **五步裁决模拟器与 HC-01~HC-06 真实案例**：交互试算 `must` / `should` 强弱与五步裁决结果，浏览帮助中心完整登记项。
+- **五步裁决模拟器与 HC-01~HC-06 示例案例**：交互试算 `must` / `should` 强弱与五步裁决结果，浏览帮助中心登记表的全部条目（团队、规范和成果都是编的）。
 - **一页卡片预览与一键复制**：直接查看并复制 `CARD.md` / `en/CARD.md` 原文（附实时 UTF-8 字节数）。
 
 ## 三种用法
@@ -73,7 +73,7 @@ python3 -I -B scripts/conflict_register.py check examples/help-center/conflict-r
 
 ## 验证到哪一步
 
-- **登记表脚本。** v1.3 共 151 项测试，2026-12-27 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍，全部通过；Python 3.9 只在 GitHub CI 里跑。GitHub CI 在推送和合并请求时跑三项（Ubuntu 24.04 的 Python 3.9、Ubuntu-latest 的 Python 3.13、Windows-latest 的 Python 3.13）；v1.3 的 CI 结果这里不预先写，以“最近的测试运行”为准。v1.1 发布的那次提交，CI 三项都通过（当时 111 项；Windows 一项跳过 1 项）。v1.1 还写过“本机 Windows 11、Python 3.12.10 通过”，仓库里没有这次运行的记录，未重新验证。macOS 尚未验证。可在根目录运行 `python3 -I -B tests/run_tests.py`。[v1.1 CI 运行记录](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/47090962655) · [最近的测试运行](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
+- **登记表脚本。** v1.3 共 151 项测试，2026-12-27 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍，全部通过；Python 3.9 只在 GitHub CI 里跑。GitHub CI 在推送和合并请求时跑三项（Ubuntu 24.04 的 Python 3.9、Ubuntu-latest 的 Python 3.13、Windows-latest 的 Python 3.13）；这一版的 CI 结果这里不预先写，以“最近的测试运行”为准。v1.1 发布的那次提交，CI 三项都通过（当时 111 项；Windows 一项跳过 1 项）。v1.1 还写过“本机 Windows 11、Python 3.12.10 通过”，仓库里没有这次运行的记录，未重新验证。macOS 尚未验证。可在根目录运行 `python3 -I -B tests/run_tests.py`。[v1.1 CI 运行记录](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/runs/47090962655) · [最近的测试运行](https://github.com/rumpelpalmour757-lgtm/rule-conflict-constitution/actions/workflows/tests.yml)
 - **AI 是否照规则做。** v1.0 曾用同一模型（Claude）的新实例做了三轮场景测试（第三轮 7 道题无规则对照也全部答对）；v1.1 新写的第四轮 6 道候选题（位置偏见、过时规则、记忆投毒、子代理代签等）只是写出来了，一次也没跑过。其他模型和真实项目的效果尚未验证。脚本能核对登记表及其引用的文件，裁决和采纳仍由人和 AI 按条文执行。[场景、方法与各轮结果](docs/scenario-tests.md) · [2026 年参照与行业对照](docs/references.md)
 
 ## 来源与许可
