@@ -10,6 +10,7 @@
 - **新增 [tools/sync_docs.py](tools/sync_docs.py)**：版本号、日期、测试项数、卡片原文和字节数、示例登记表和条数各只在一处改，由脚本同步到首页、徽标、封面图、展示页和译本。“某版共多少项测试、某日跑过、全部通过”这类验证记录，脚本只核对版本、项数和日期，不改，免得换个版本号就写成没发生过的事；没照实改好的，发布工作流不放行。
 - 英文测试徽标给读屏软件念的文字还写着 149 项，由脚本更正为 151 项。
 - 新增 [tests/test_sync.py](tests/test_sync.py)：CI 跑测试时一并核对各处是否同步，展示页有没有再把例子写成真实的。首页写的测试项数仍是 v1.3 的 151 项。
+- 新增 [tests/test_boundaries.py](tests/test_boundaries.py)（13 类隐式不变量，随机找反例）和 [tests/test_auto_merge.py](tests/test_auto_merge.py)（自动合并的判定，用假的 `gh` 跑工作流里的真脚本）。查出 4 个还没修的 bug，各留一个最小例子，标成“预期失败”：`collide --ignore-case` 的片段会截断要查的词；`list --markdown` 在标准输出关掉时、`list` 在 Python 3.12 上遇到嵌套很深的登记表时、各命令在磁盘写满时打出堆栈。
 
 ## v1.3（2026-12-27）
 
