@@ -293,7 +293,7 @@ python3 -I -B scripts/conflict_register.py check examples/help-center/conflict-r
 `--texts-root` 是成果路径的起点目录；可选加 `--as-of YYYY-MM-DD` 指定核查临时规则 `expires` 的基准日期（不给时按运行那一天，本机日期）。输出一段 JSON：
 
 - `status`：`OK` 或 `FAIL`；`problems`：每个问题一句话。
-- `warnings`：哪些没有核、哪些临时规则已过 `expires`，以及可能写错了的地方。没给 `--texts-root`（而登记表列了成果），成果一边的行号和原句就不核，这里提醒一句；引了外部依据或没写 `file` 的来源，那些原句核不了，这里写明“引它的 N 处原句没有核”；读到的本地来源没记 `sha256`、没有本地文件的来源写了 `sha256`、有不认识的键、`in_force` 来源过了 `expires`（以及同时还引着别的现行来源的 `open` 条目、决定日期晚于期限的 AI 决定，限 `decided` 的条目，`closed` 的不提醒），也各提醒一句；规则一边的 `quote` 写了却是空的、只在规则之间的 `conflict`（没有引成果的）不到两条必须却还是 `open`、或者各边引同一句话、`mismatch` 既没引成果也没引外部依据的，同样各提醒一句，请人复核。`warnings` 不影响退出码；`open` 条目引了过期的来源、而引的规则来源里没有现行的（剩下的也是过期的、被取代的或 `pending` 的），不在这里，在 `problems` 里，退出码是 1。
+- `warnings`：哪些没有核、哪些临时规则已过 `expires`，以及可能写错了的地方。没给 `--texts-root`（而登记表列了成果），成果一边的行号和原句就不核，这里提醒一句；引了外部依据或没写 `file` 的来源，那些原句核不了，这里写明“引它的 N 处原句没有核”；读到的本地来源没记 `sha256`、没有本地文件的来源写了 `sha256`、有不认识的键或者写错了边的键（`line` 写在规则一边、`where` 写在成果一边，都不核）、被取代的来源顺着找下去落到一份已过 `expires` 的来源、`in_force` 来源过了 `expires`（以及同时还引着别的现行来源的 `open` 条目、决定日期晚于期限或者不是 `YYYY-MM-DD`、因此没法和期限比的 AI 决定，限 `decided` 的条目，`closed` 的不提醒），也各提醒一句；规则一边的 `quote` 写了却是空的、只在规则之间的 `conflict`（没有引成果的）不到两条必须却还是 `open`、或者各边引同一句话、`mismatch` 既没引成果也没引外部依据的，同样各提醒一句，请人复核。`warnings` 不影响退出码；`open` 条目引了过期的来源、而引的规则来源里没有现行的（剩下的也是过期的、被取代的或 `pending` 的），不在这里，在 `problems` 里，退出码是 1。
 - `counts`：各状态的条目数；`kinds`：各种类的条目数。
 - `sources`：现行、被取代、待定的来源各几份（已过临时期限的不数进现行）；`stale` 是登记之后改过的来源 id；`digests` 是每份读到的本地来源现在的摘要；登记表里有 `expires` 或给了 `--as-of` 时，额外包含 `expired`（已过期的来源 id）、`reference_date`（核期限用的那一天）和 `reference_date_from`（`as_of` 是 `--as-of` 给的，`today` 是运行那一天），给了 `--as-of` 的还有 `as_of`。
 - `texts_checked`：成果一边核了没有。
@@ -334,8 +334,8 @@ python3 -I -B scripts/conflict_register.py collide --register examples/help-cent
 | 退出码 | 什么时候 |
 | --- | --- |
 | 0 | `check` 没发现问题；`list` 列出来了；`collide` 的 `complete` 为 `true`（有没有命中都是 0） |
-| 1 | `check` 有任何问题；登记表找不到、给的是目录、不是 UTF-8、不是标准的 JSON（包括有 `NaN`、不成对的 `\uD800` 这类转义）、嵌套太深、最外层不是对象、`schema` 不对，或者 `list` 遇到 `items` 形状不对；`collide` 有成果找不到、不是 UTF-8 或读不了，`--texts-root` 不是目录，`texts` 为空或不是对象。这些情况都输出 JSON 说明原因，不出 Python 的错误堆栈 |
-| 2 | 用法不对：缺参数、`--status` 或 `--as-of` 的值不对、`--texts-root` 是空的、`collide` 要查的词是空的或者有不能按 UTF-8 解的字节 |
+| 1 | `check` 有任何问题；登记表找不到、给的是目录、不是 UTF-8、不是标准的 JSON（包括有 `NaN`、不成对的 `\uD800` 这类转义）、嵌套太深、有位数太多的整数（4300 位以上）、最外层不是对象、`schema` 不对，或者 `list` 遇到 `items` 形状不对；`collide` 有成果找不到、不是 UTF-8 或读不了，`--texts-root` 不是目录，`texts` 为空或不是对象。这些情况都输出 JSON 说明原因，不出 Python 的错误堆栈。输出没有写完（磁盘满了、接到的命令提前关掉了管道）也是 1 |
+| 2 | 用法不对：缺参数、`--status` 或 `--as-of` 的值不对、`--texts-root` 是空的、`collide` 要查的词是空的、有换行（CR、LF）或者有不能按 UTF-8 解的字节 |
 
 文件不是 UTF-8 时，出错信息会说是哪个文件、第几行、从第几个字节起读不了，要另存为 UTF-8 再核。
 
@@ -345,7 +345,7 @@ python3 -I -B scripts/conflict_register.py collide --register examples/help-cent
 
 - 登记表的结构和必填项齐不齐、类型对不对；`expires` 与 `--as-of` 的日期格式（`YYYY-MM-DD`），以及写了 `expires` 的临时规则按基准日过没过期、还开着的条目引了过期的或被取代的规则时，是不是还引着一份现行的。
 - 引用的来源和成果是不是都登记了。
-- 被取代的链条能不能落到现行或待定的来源。
+- 被取代的链条能不能落到现行或待定的来源（落到已过期的，只提醒）。
 - 钉了 `sha256` 的来源文件，原文有没有改过。
 - 规则一边的原句在不在原文里，成果一边的原句在不在所写的那一行、行号有没有越界。
 - 规则一边写了 `strength` 的，值是不是 `must` 或 `should`；成果一边有没有误写 `strength`。
@@ -359,7 +359,7 @@ python3 -I -B scripts/conflict_register.py collide --register examples/help-cent
 - 外部依据和没写 `file` 的来源里的原句。
 - 成果本身写得对不对。
 - `collide` 命中的那一处是不是同一个意思；没登记进 `texts` 的文件。
-- 未写 `expires` 的其他日期字段格式（`updated`、`date`、`when`、`since` 只核非空）；没写进 `expires` 的期限（只写在规则原文或 `note` 里的）；过期的规则在一条已定的决定里到底起没起作用（只提醒复核）。
+- 未写 `expires` 的其他日期字段格式（`updated`、`date`、`when`、`since` 只核非空；AI 的决定引了写着 `expires` 的来源时，`when` 格式不对会提醒）；没写进 `expires` 的期限（只写在规则原文或 `note` 里的）；过期的规则在一条已定的决定里到底起没起作用（只提醒复核）。
 
 另外要知道：登记表里的路径不限在起点目录之内，写成绝对路径或 `../` 开头都照读，指到外面的符号链接也照读。拿别人给的登记表来跑时，它会读登记表点名的任何本地文件：`collide` 会把命中的整行写进输出，`check` 会给出读到的文件的摘要、说出原句在不在里面。先看一眼登记表里写了哪些路径；让 AI 替你跑别人给的登记表时也一样。
 

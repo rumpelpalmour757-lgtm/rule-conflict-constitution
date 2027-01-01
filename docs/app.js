@@ -17,7 +17,7 @@
     zh: {
       docLang: "zh-CN",
       docTitle: "AI 协作宪法 v1.3 · 离线双语交互展示与裁决工作台",
-      docDesc: "把工作交给 AI 以后什么优先、什么必须如实交代、几份规范打架时怎么定。离线双语交互展示台：七层优先顺序、五步裁决模拟器、帮助中心 HC-01~HC-06 真实案例、一页卡片原文复制与核对脚本说明。",
+      docDesc: "把工作交给 AI 以后什么优先、什么必须如实交代、几份规范打架时怎么定。离线双语交互展示台：七层优先顺序、五步裁决模拟器、帮助中心 HC-01~HC-06 示例案例、一页卡片原文复制与核对脚本说明。",
       brandTitle: "AI 协作宪法",
       brandSub: "离线双语交互展示与裁决工作台",
       offlineLabel: "离线零外联",
@@ -43,7 +43,7 @@
         ["7 层优先顺序", "自上而下约束；已采纳成果约束 AI，不约束委托人"],
         ["5 步同层裁决", "先分 must / should 强弱；第 5 步只能交委托人定"],
         ["< 5,000 B", "一页卡片（中文 4,998 B / 英文 4,977 B，LF）"],
-        ["151 项校验测试", "Python 3.9+ 纯标准库；本版在 Linux 上跑过，CI 结果见 Actions"]
+        ["151 项校验测试", "Python 3.9+ 纯标准库；在哪些环境跑过见“核对脚本与验证边界”"]
       ],
       coverTitle: "优先顺序与五步裁决总览图",
       coverDesc: "左侧为七层优先顺序，右侧为同一层内“先分强弱、再走五步”的裁决路径；切换顶部语言时自动切换对应图示。",
@@ -117,9 +117,9 @@
         { id: "step4", label: "第 4 步（日期较新）", state: { strengthA: "must", strengthB: "must", step1: "none", step2: "both_req", step3: "equal", step4: "b_newer" } },
         { id: "step5", label: "第 5 步（如 HC-01 交委托人）", state: { strengthA: "must", strengthB: "must", step1: "none", step2: "both_req", step3: "equal", step4: "same" } }
       ],
-      casesTitle: "帮助中心真实案例（HC-01 ~ HC-06）",
-      casesDesc: "直接加载自仓库 examples/help-center/conflict-register.json（schema: conflict-register/1），覆盖全部五类条目与三种状态。",
-      casesBadge: "conflict-register/1 · 6 条真实条目",
+      casesTitle: "帮助中心示例案例（HC-01 ~ HC-06）",
+      casesDesc: "团队、规范和成果都是为这个例子编的。直接加载自仓库 examples/help-center/conflict-register.json（schema: conflict-register/1），覆盖全部五类条目与三种状态。",
+      casesBadge: "conflict-register/1 · 6 条示例条目",
       casesLangNote: "",
       caseFilters: {
         all: "全部 (6)",
@@ -214,7 +214,7 @@
         {
           badge: "登记表脚本",
           badgeClass: "badge-ok",
-          title: "151 项测试：本版在 Linux 上跑过；CI 结果以 Actions 页面为准；macOS 未验证",
+          title: "151 项测试：v1.3 在 Linux 上跑过；CI 结果以 Actions 页面为准；macOS 未验证",
           points: [
             "v1.3 共 151 项测试，2026-12-27 在 Linux 上用 Python 3.11、3.12、3.13 各跑一遍，全部通过；Python 3.9 只在 GitHub CI 里跑。GitHub CI 在推送和合并请求时跑三项（Ubuntu 的 Python 3.9、3.13，Windows 的 Python 3.13），这一版的 CI 结果这里不预先写，以 Actions 页面为准。",
             "v1.1 发布的那次提交，CI 三项都通过（当时 111 项，Windows 一项跳过 1 项）。v1.1 还写过“Windows 11 本地 (Python 3.12.10) 通过”，仓库里没有这次运行的记录，未重新验证。",
@@ -284,7 +284,7 @@
         ["7 Precedence Layers", "Higher binds lower; accepted work binds AI, not the principal"],
         ["5-Step Resolution", "Sort must vs should first; step 5 goes to the principal alone"],
         ["< 5,000 B", "One-page card (ZH 4,998 B / EN 4,977 B, LF-normalized)"],
-        ["151 Checker Tests", "Python 3.9+ stdlib only; this version run on Linux, CI results on Actions"]
+        ["151 Checker Tests", "Python 3.9+ stdlib only; where it was run: see Checker & Verification"]
       ],
       coverTitle: "Overview: Order of Precedence & 5 Resolution Steps",
       coverDesc: "Left: seven precedence layers from top to bottom. Right: strength sorting followed by the five same-layer steps. Switching language updates the diagram automatically.",
@@ -358,10 +358,10 @@
         { id: "step4", label: "Step 4 (newer date)", state: { strengthA: "must", strengthB: "must", step1: "none", step2: "both_req", step3: "equal", step4: "b_newer" } },
         { id: "step5", label: "Step 5 (like HC-01 escalate)", state: { strengthA: "must", strengthB: "must", step1: "none", step2: "both_req", step3: "equal", step4: "same" } }
       ],
-      casesTitle: "Real Worked Cases: Help Center (HC-01 to HC-06)",
-      casesDesc: "Loaded directly from examples/help-center/conflict-register.json (schema: conflict-register/1), covering all 5 item kinds and 3 statuses.",
-      casesBadge: "conflict-register/1 · 6 real items",
-      casesLangNote: "Honesty note (matching README.en.md): The original help-center register (examples/help-center/conflict-register.json), its verbatim quotes, and script messages are in Chinese. Below, each entry keeps the real Chinese verbatim data alongside an English guide summary from en/examples/README.md.",
+      casesTitle: "Worked Examples: Help Center (HC-01 to HC-06)",
+      casesDesc: "The team, guidelines and accepted work are made up for this example. Loaded directly from examples/help-center/conflict-register.json (schema: conflict-register/1), covering all 5 item kinds and 3 statuses.",
+      casesBadge: "conflict-register/1 · 6 example items",
+      casesLangNote: "Honesty note (matching README.en.md): The original help-center register (examples/help-center/conflict-register.json), its verbatim quotes, and script messages are in Chinese. Below, each entry keeps the original Chinese verbatim data alongside an English guide summary from en/examples/README.md.",
       caseFilters: {
         all: "All (6)",
         open: "Pending principal: open (1)",
@@ -455,7 +455,7 @@
         {
           badge: "Register Checker",
           badgeClass: "badge-ok",
-          title: "151 tests: this version run on Linux; CI results as shown on Actions; macOS unverified",
+          title: "151 tests: v1.3 run on Linux; CI results as shown on Actions; macOS unverified",
           points: [
             "v1.3 has 151 tests; on 2026-12-27 they were run on Linux with Python 3.11, 3.12 and 3.13, and all passed; Python 3.9 is run only by GitHub CI. GitHub CI runs three jobs on pushes and pull requests (Python 3.9 and 3.13 on Ubuntu, Python 3.13 on Windows); the CI results for this version are not stated here in advance, see the Actions page.",
             "On the commit released as v1.1, all three CI jobs passed (111 tests at the time; the Windows job skipped 1). v1.1 also said the suite passed on local Windows 11 (Python 3.12.10); the repository holds no record of that run and it has not been re-verified.",

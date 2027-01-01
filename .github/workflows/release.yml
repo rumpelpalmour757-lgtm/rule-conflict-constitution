@@ -30,6 +30,7 @@ jobs:
       - name: 核对发布说明，生成附件
         env:
           TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # 标签只许用这几种字符，免得拼进路径和命令时出事。
@@ -44,6 +45,13 @@ jobs:
             ref="$GITHUB_SHA"
           fi
           echo "打包用的提交：$ref"
+          # 第一次发布这一版：要打包的那次提交，版本要和标签一致，各处显示的要一致，验证记录要已经照实改好。
+          # 更新已有的发布版本时不核：早先的版本里没有这个脚本。
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/tree"
+            git archive "$ref" | tar -x -C "$RUNNER_TEMP/tree"
+            python3 -I -B "$RUNNER_TEMP/tree/tools/sync_docs.py" --check --expect-version "$TAG"
+          fi
           mkdir -p "$RUNNER_TEMP/assets"
           git archive --format=zip --prefix=rule-conflict-constitution/ \
             -o "$RUNNER_TEMP/assets/rule-conflict-constitution-$TAG.zip" "$ref"
