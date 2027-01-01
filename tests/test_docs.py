@@ -135,21 +135,16 @@ class CardAndSteps(unittest.TestCase):
     def test_the_test_count_is_the_same_wherever_it_is_shown(self):
         # 首页、徽标和展示页都写着这一版有多少项测试，以首页徽标的说明文字为准。
         # 只核几处一致，不和实际项数比：没发布的改动会加测试，首页写的是已发布的那一版。
+        # “共 N 项测试，某日跑过，全部通过”是验证记录，要先跑通才能写，这里不核，由 tools/sync_docs.py --check 核。
         import re as _re
         found = _re.search(r'alt="测试 (\d+) 项"', (support.REPO / "README.md").read_text(encoding="utf-8"))
         self.assertIsNotNone(found)
         count = found.group(1)
         shown = (
-            ("README.md", " 共 %s 项测试，" % count),
             ("README.en.md", 'alt="%s tests"' % count),
-            ("README.en.md", " has %s tests; " % count),
             ("docs/index.html", ">%s 项校验测试<" % count),
             ("docs/app.js", '"%s 项校验测试"' % count),
-            ("docs/app.js", 'title: "%s 项测试：' % count),
-            ("docs/app.js", " 共 %s 项测试，" % count),
             ("docs/app.js", '"%s Checker Tests"' % count),
-            ("docs/app.js", 'title: "%s tests: ' % count),
-            ("docs/app.js", " has %s tests; " % count),
             ("docs/images/home/badge-tests.svg", ">%s 项</text>" % count),
             ("docs/images/home/badge-tests-en.svg", ">%s</text>" % count),
         )

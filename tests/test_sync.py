@@ -54,7 +54,7 @@ class Sync(unittest.TestCase):
         for name, template in sync_docs.RECORDS:
             found = sync_docs.locate(self.read(name), name, template)
             slots = dict(zip(sync_docs.SLOT.findall(template), found.groups()))
-            slots.update({"version": version, "tests": tests}, **({} if old_dates else {"ran": day}))
+            slots.update({"version": version, "tests": tests}, ran="2020-01-01" if old_dates else day)
             support.write_text(self.root / name, self.read(name).replace(found.group(0),
                                                                          sync_docs.filled(template, slots)))
 
@@ -76,7 +76,7 @@ class Sync(unittest.TestCase):
     def test_a_new_version_reaches_every_display_but_no_record(self):
         records = {(name, template): sync_docs.locate(self.read(name), name, template).group(0)
                    for name, template in sync_docs.RECORDS}
-        self.set_version("v9.8", "2031-02-03")
+        self.set_version("v9.8", "2026-12-31")
         code, out = self.run_tool()
         self.assertEqual(code, 1, out)   # 验证记录还要人改
         for name, template in sync_docs.AUTO:
@@ -84,7 +84,7 @@ class Sync(unittest.TestCase):
             for slot, value in zip(sync_docs.SLOT.findall(template), found.groups()):
                 if slot in ("version", "date"):
                     with self.subTest(name=name, template=template):
-                        self.assertEqual(value, {"version": "v9.8", "date": "2031-02-03"}[slot])
+                        self.assertEqual(value, {"version": "v9.8", "date": "2026-12-31"}[slot])
         for (name, template), before in records.items():
             with self.subTest(record=template):
                 self.assertEqual(sync_docs.locate(self.read(name), name, template).group(0), before)
@@ -94,7 +94,7 @@ class Sync(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_it_is_done_once_the_records_are_updated_by_hand(self):
-        self.set_version("v9.8", "2031-02-03")
+        self.set_version("v9.8", "2026-12-31")
         self.run_tool()
         self.settle(old_dates=True)   # 只改版本号，日期还是上一版跑测试的那天：不算改好
         code, out = self.run_tool("--check")
@@ -160,18 +160,34 @@ class Sync(unittest.TestCase):
             self.edit("examples/help-center/conflict-register.json", '"note": "', '"note": "\\ud83d')
 
         def long_version():
-            self.set_version("v10.10.10", "2031-02-03")
+            self.set_version("v10.10.10", "2026-12-31")
 
         for spoil in (reworded, repeated, big_card, missing, broken_register, lone_surrogate, long_version):
             with self.subTest(spoil=spoil.__name__):
                 self.setUp()
-                self.set_version("v9.8", "2031-02-03")
+                self.set_version("v9.8", "2026-12-31")
                 spoil()
                 before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
                 code, out = self.run_tool()
                 self.assertEqual(code, 1, out)
                 self.assertIn("一个文件也没写", out)
                 self.assertEqual({path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}, before)
+
+    def test_the_release_gate_wants_the_right_version(self):
+        version = sync_docs.VERSION_LINE.search(self.read("CONSTITUTION.md")).group(1)
+        self.assertEqual(self.run_tool("--check", "--expect-version", version)[0], 0)
+        code, out = self.run_tool("--check", "--expect-version", "v9.8")
+        self.assertEqual(code, 1)
+        self.assertIn("不是 v9.8", out)
+
+    def test_impossible_or_future_run_dates_are_refused(self):
+        day = sync_docs.VERSION_LINE.search(self.read("CONSTITUTION.md")).group(2)
+        for wrong in ("2026-02-30", "9999-01-01"):
+            with self.subTest(wrong=wrong):
+                self.settle()
+                self.edit("README.md", "项测试，%s 在" % day, "项测试，%s 在" % wrong)
+                self.assertEqual(self.run_tool("--check")[0], 1)
+                self.edit("README.md", "项测试，%s 在" % wrong, "项测试，%s 在" % day)
 
     def test_bad_usage_exits_two(self):
         for value in ("0", "-3", "abc"):

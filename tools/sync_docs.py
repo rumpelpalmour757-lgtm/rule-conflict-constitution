@@ -4,6 +4,8 @@
   python3 -I -B tools/sync_docs.py             改写，并列出改了哪些文件
   python3 -I -B tools/sync_docs.py --check     只核对，不写文件
   python3 -I -B tools/sync_docs.py --tests N   先把首页徽标上的测试项数定为 N，再同步
+  python3 -I -B tools/sync_docs.py --check --expect-version vX.Y
+                                               再核这份仓库是不是 vX.Y（发布工作流用）
 
 以这几处为准，要改就改这里，别处由脚本跟着改：
   版本号和日期   CONSTITUTION.md 的“版本：”一行
@@ -16,8 +18,13 @@
 跑的日期不能早于这一版的日期，几处要写同一天。由人跑过测试以后照实改整句，不只改版本号。
 CHANGELOG.md 和 docs/releases/ 同理，由人写。
 
-出新版的次序：改 CONSTITUTION.md 的版本行，跑这个脚本；跑全部测试（这时只剩验证记录没改，不拦测试）；
-照实改验证记录；发布前 --check 要退出 0，发布工作流也会核。
+出新版的次序：
+  1. 改 CONSTITUTION.md 的版本行；CHANGELOG.md 的“未发布”改成“## vX.Y（日期）”；写 docs/releases/vX.Y.md。
+  2. 跑全部测试，记下末尾“Ran N tests”的 N；python3 -I -B tools/sync_docs.py --tests N。
+  3. 再跑全部测试。这时只剩验证记录没改，不拦测试。
+  4. 照实改验证记录，以及 docs/app.js 里紧挨着的那句“vX.Y 改了什么、谁审过”（每版写法不同，脚本不核）。
+  5. python3 -I -B tools/sync_docs.py --check --expect-version vX.Y 退出 0，再发布；发布工作流也会核。
+和上一版同一天发布时，脚本看不出跑测试的日期是不是忘了改，要自己留意。
 
 每一处都按前后文字定位，必须正好找到一处；找不到或找到几处，就报出来，一个文件也不写。
 
@@ -25,6 +32,7 @@ CHANGELOG.md 和 docs/releases/ 同理，由人写。
 """
 
 import argparse
+from datetime import date, timedelta
 import json
 from pathlib import Path
 import re
@@ -217,6 +225,7 @@ def sync(files, tests=None):
     source = VERSION_LINE.search(files["CONSTITUTION.md"])
     if not source:
         raise Problem("CONSTITUTION.md 里没有“版本：vX.Y（YYYY-MM-DD）”这一行")
+    real_date(source.group(2), "CONSTITUTION.md 的版本行")
     values = {"version": source.group(1), "date": source.group(2),
               "tests": str(tests) if tests is not None else locate(files[TESTS_ALT[0]], *TESTS_ALT).group(1)}
     # 徽标的宽度是画死的，放得下 v1.1.2 和三位数；再长就要重画。
@@ -250,9 +259,19 @@ def sync(files, tests=None):
     return check_records(files, values)
 
 
+def real_date(text, where):
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise Problem("%s写的日期不存在：%s" % (where, text))
+
+
 def check_records(files, values):
     found = [(name, template, locate(files[name], name, template)) for name, template in RECORDS]
     dates = [match.group(SLOT.findall(template).index("ran") + 1) for _, template, match in found if "{ran}" in template]
+    for day in dates:
+        if real_date(day, "验证记录里") > date.today() + timedelta(days=1):   # 日期按台北时间写，可能比本机早一天到
+            raise Problem("验证记录里跑测试的日期还没到：%s" % day)
     ran = max(dates)   # 几处写的不是同一天时，以最晚的为准，别的列出来
     stale = []
     for name, template, match in found:
@@ -276,11 +295,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="把版本号、测试项数、卡片和示例登记表同步到各处显示的地方。")
     parser.add_argument("--check", action="store_true", help="只核对，不写文件")
     parser.add_argument("--tests", type=positive, metavar="N", help="把显示的测试项数定为 N")
+    parser.add_argument("--expect-version", metavar="vX.Y", help="CONSTITUTION.md 的版本不是这一版就算不对")
     parser.add_argument("--root", type=Path, default=ROOT, help="仓库根目录（默认是脚本所在的仓库）")
     args = parser.parse_args(argv)
     files = Files(args.root)
     try:
         stale = sync(files, args.tests)
+        version = VERSION_LINE.search(files["CONSTITUTION.md"]).group(1)
+        if args.expect_version not in (None, version):
+            raise Problem("CONSTITUTION.md 写的是 %s，不是 %s" % (version, args.expect_version))
     except Problem as error:
         print("没有同步，一个文件也没写：%s" % error)
         return 1
@@ -296,7 +319,8 @@ def main(argv=None):
     if changed and args.check:
         print("运行 python3 -I -B tools/sync_docs.py 改好。")
     if stale:
-        print("下面是验证记录，脚本不改。跑过测试以后照实改整句（版本、项数、日期、在哪些环境跑的、结果）：")
+        print("下面是验证记录，脚本不改。跑过测试以后照实改整句（版本、项数、日期、在哪些环境跑的、结果）；"
+              "项数要变的，用 --tests 一起改徽标：")
         for line in stale:
             print("  " + line)
     if not changed and not stale:
