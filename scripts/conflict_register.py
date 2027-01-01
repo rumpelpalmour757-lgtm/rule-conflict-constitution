@@ -143,7 +143,7 @@ def path_kind(path):
     """路径指着什么：返回 (种类, 原因)，种类是 file、dir、other（设备、管道这类）、missing 或 error。
     stat 出错（文件名太长、没有权限这类）不抛异常，原因放在第二项。"""
     try:
-        mode = Path(path).stat().st_mode
+        mode = os.stat(path).st_mode
     except (FileNotFoundError, NotADirectoryError):
         return "missing", ""
     except OSError as error:
@@ -159,7 +159,8 @@ def path_kind(path):
 
 def read_text(path):
     try:
-        data = Path(path).read_bytes()
+        with open(path, "rb", buffering=0) as file:   # 一次读完，用不着缓冲
+            data = file.read()
     except OSError as error:
         raise Unreadable("读不出来（%s）" % (error.strerror or error))
     return decode(data)
@@ -363,11 +364,13 @@ class Checker:
             hint = "（是不是 %s？）" % guess[0] if guess else ""
             self.warnings.append("%s里有不认识的键 %s，程序不读它%s" % (label, key, hint))
 
-    def read_named(self, label, path, name, missing):
-        """读登记表点名的一份文件。读不了就记一条问题，返回 None；missing 是找不到时的说法。"""
+    def read_named(self, label, folder, name, missing, missing_absolute):
+        """读登记表点名的一份文件，name 相对 folder。读不了就记一条问题，返回 None；
+        missing、missing_absolute 是找不到时的说法：name 是相对路径的、是绝对路径的。"""
+        path = folder / name
         kind, reason = path_kind(path)
         if kind == "missing":
-            self.problems.append("%s：%s" % (label, missing))
+            self.problems.append("%s：%s" % (label, (missing_absolute if Path(name).is_absolute() else missing) % name))
         elif kind == "error":
             self.problems.append("%s：读不了 %s（%s）" % (label, name, reason))
         elif kind != "file":
@@ -391,10 +394,11 @@ class Checker:
                 self.by_id[sid] = entry
                 self.check_source(sid, entry)
                 self.check_source_file(sid, entry, folder)
+        ends = {}
         for sid, entry in self.by_id.items():
             # 没写 superseded_by 的，check_source 已经报过
             if entry.get("status") == "superseded" and text_of(entry.get("superseded_by")):
-                self.check_successor(sid, entry["superseded_by"])
+                self.check_successor(sid, entry["superseded_by"], self.chain_end(sid, ends))
 
     def check_source(self, sid, entry):
         """一个来源里除了文件以外的各项，并定下它算不算现行（standing）。"""
@@ -416,9 +420,9 @@ class Checker:
                                      % (sid, expires, self.reference_date))
         # external 会关掉文件、哈希和原句的核对，所以只认 JSON 的 true；写错了的照本地文件核。
         external = entry.get("external")
-        self.need(external is None or isinstance(external, bool),
-                  "来源 %s：external 只能是 JSON 的 true 或 false（写 null 或不写算 false），现在是 %s"
-                  % (sid, json.dumps(external, ensure_ascii=False)))
+        if external is not None and not isinstance(external, bool):
+            self.problems.append("来源 %s：external 只能是 JSON 的 true 或 false（写 null 或不写算 false），现在是 %s"
+                                 % (sid, json.dumps(external, ensure_ascii=False)))
         self.need(status in SOURCE_STATUS, "来源 %s：status 必须是 %s 之一" % (sid, "、".join(SOURCE_STATUS)))
         if status == "superseded":
             self.need(text_of(entry.get("superseded_by")),
@@ -435,8 +439,7 @@ class Checker:
         elif not text_of(name):
             self.no_file[sid] = "没写 file"
         else:
-            where = "" if Path(name).is_absolute() else "（路径相对登记表所在的目录）"
-            text = self.read_named("来源 %s" % sid, folder / name, name, "找不到文件 %s%s" % (name, where))
+            text = self.read_named("来源 %s" % sid, folder, name, "找不到文件 %s（路径相对登记表所在的目录）", "找不到文件 %s")
             if text is not None:
                 self.originals[sid] = original_part(text)
                 actual = self.digests[sid] = original_sha256(self.originals[sid])
@@ -458,21 +461,32 @@ class Checker:
         if sid in self.no_file and not external and entry.get("status") == "in_force":
             self.problems.append("来源 %s 是 in_force 且不是 external，要写 file（相对登记表所在目录的路径）" % sid)
 
-    def check_successor(self, sid, target):
-        """被取代的来源 sid：顺着 superseded_by 找下去，要落到一份没被取代的来源。"""
-        if not self.need(target in self.by_id, "来源 %s：superseded_by 写的 %s 不在 sources 里" % (sid, target)):
-            return
-        seen, current = {sid}, target
-        while isinstance(current, str) and self.standing.get(current) == "superseded" and current not in seen:
-            seen.add(current)
-            current = self.by_id[current].get("superseded_by")
-        # 断了的落到 None，绕成圈的停在一份被取代的来源上
-        landed = self.standing.get(current) if isinstance(current, str) else None
-        if landed in (None, "superseded"):
+    def chain_end(self, sid, ends):
+        """被取代的来源 sid，顺着 superseded_by 找下去落到哪一份没被取代的来源；断了的、绕成圈的是 None。
+
+        找到头以后，一路经过的都在 ends 里记下同一个结果，别的来源再走到这里就不用重走：每份只走一次，链再长也是。"""
+        passed, current = [], sid
+        while self.standing.get(current) == "superseded" and current not in ends:
+            ends[current] = None   # 还没找到头又走回这里的，就是绕成了圈
+            passed.append(current)
+            following = self.by_id[current].get("superseded_by")
+            current = following if isinstance(following, str) else None
+        end = ends.get(current, current)
+        if end not in self.by_id:
+            end = None
+        for name in passed:
+            ends[name] = end
+        return end
+
+    def check_successor(self, sid, target, end):
+        """被取代的来源 sid：target 是取代它的那份，end 是顺着找下去落到的那份（见 chain_end）。"""
+        if target not in self.by_id:
+            self.problems.append("来源 %s：superseded_by 写的 %s 不在 sources 里" % (sid, target))
+        elif end is None:
             self.problems.append("来源 %s：superseded_by 顺着找下去，必须落到一个 in_force 或 pending 的来源" % sid)
-        elif landed == "expired":
+        elif self.standing[end] == "expired":
             self.warnings.append("来源 %s：superseded_by 顺着找下去落到 %s，它已过临时期限（%s），不算现行规则；"
-                                 "请确认现在该用哪一份" % (sid, current, self.expires[current]))
+                                 "请确认现在该用哪一份" % (sid, end, self.expires[end]))
 
     def sources_summary(self, as_of):
         # in_force 只数现行的：status 写着 in_force 但已过临时期限的不数，列在 expired 里。
@@ -504,11 +518,11 @@ class Checker:
                 self.warnings.append("没有给 --texts-root，成果一边的行号和原句没有核；"
                                      "要核就加上 --texts-root（成果路径的起点目录）")
             return False
-        if not self.need(path_kind(texts_root)[0] == "dir", "--texts-root 不是目录：%s" % texts_root):
+        root = Path(texts_root)
+        if not self.need(path_kind(root)[0] == "dir", "--texts-root 不是目录：%s" % texts_root):
             return False
         for tid, rel in self.text_paths.items():
-            missing = "找不到 %s" if Path(rel).is_absolute() else "在 --texts-root 下找不到 %s"
-            text = self.read_named("成果 %s" % tid, Path(texts_root) / rel, rel, missing % rel)
+            text = self.read_named("成果 %s" % tid, root, rel, "在 --texts-root 下找不到 %s", "找不到 %s")
             if text is not None:
                 self.text_lines[tid] = split_lines(text)
         return True
@@ -587,9 +601,9 @@ class Checker:
         if side.get("line") is not None:
             self.warnings.append(label + "：line 只写在成果一边（text），规则一边的不核")
         strength, quote = side.get("strength"), side.get("quote")
-        self.need(strength is None or strength in STRENGTHS,
-                  label + "：strength 只能是 must（必须）或 should（建议），现在是 %s"
-                  % json.dumps(strength, ensure_ascii=False))
+        if strength is not None and strength not in STRENGTHS:
+            self.problems.append(label + "：strength 只能是 must（必须）或 should（建议），现在是 %s"
+                                 % json.dumps(strength, ensure_ascii=False))
         if quote is None:
             return
         if not isinstance(quote, str):

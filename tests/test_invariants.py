@@ -3,7 +3,8 @@
 
   I1  superseded_by 链：顺着 superseded_by 找，check 不报问题，当且仅当最后落到一份不是 superseded 的已登记来源、
       中途不绕圈。3 份来源的全部组合穷举（状态 3^3 × 指向 5^3 = 3375 种）；链的循环每走一步 seen 多一个、
-      不超过来源总数，所以一定停。
+      不超过来源总数，所以一定停。更长的链、环和岔路用随机例子和“逐份从头追”的笨办法对照；
+      用调用次数（不用时间）确认工作量随来源数按比例增长，不是按平方。
   I2  过期随基准日单调：基准日往后挪，过期的来源只增不减；同一天不算过期。全部日期组合穷举。
   I3  不带 expires、也不给 --as-of 的登记表，结果和“今天”是哪天无关。
   I4  没有标记行、UTF-8、LF、没有 BOM 的文件，记的摘要就是文件字节的 sha256（和 sha256sum 一样）；
@@ -194,6 +195,77 @@ class Invariants(unittest.TestCase):
                 self.assertEqual(flagged(combo), flagged(swapped), (combo, swapped))
                 cases += 1
         self.assertEqual(cases, 4 + 16 + 64)
+
+
+class LongChains(unittest.TestCase):
+    """I1 的推广：来源多的时候。"""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+    def check(self, sources):
+        return CR.check(generate.write(self.dir, register_of(sources)), as_of="2026-06-01")
+
+    def test_i1_same_as_walking_from_every_source(self):
+        for seed, rng in generate.cases("superseded-graphs", 600):
+            ids = ["s%d" % k for k in range(rng.randint(1, 12))]
+            sources = []
+            for k, sid in enumerate(ids):
+                if rng.random() < 0.75:
+                    target = rng.choice(ids + ["nope"] + [ids[(k + 1) % len(ids)]] * 12)
+                    sources.append(external(sid, "superseded", target))
+                else:
+                    sources.append(external(sid, rng.choice(("in_force", "pending")),
+                                            expires=rng.choice((None, "2026-01-01", "2026-12-01"))))
+            by_id = {entry["id"]: entry for entry in sources}
+            broken, expired = [], []
+            for sid in ids:
+                seen, current = set(), sid
+                while current in by_id and current not in seen and by_id[current]["status"] == "superseded":
+                    seen.add(current)
+                    current = by_id[current]["superseded_by"]
+                if sid not in seen or by_id[sid]["superseded_by"] not in by_id:
+                    continue
+                if current not in by_id or current in seen:
+                    broken.append(sid)
+                elif by_id[current]["status"] == "in_force" and by_id[current].get("expires") == "2026-01-01":
+                    expired.append((sid, current))
+            result = self.check(sources)
+            self.assertEqual([p.split("：")[0][3:] for p in result["problems"] if CHAIN_PROBLEM in p], broken, seed)
+            self.assertEqual([(w.split("：")[0][3:], w.split("落到 ")[1].split("，")[0])
+                              for w in result["warnings"] if CHAIN_PROBLEM in w], expired, seed)
+
+    def test_i1_a_link_of_the_wrong_type_in_the_middle(self):
+        """中间一份的 superseded_by 写成列表、对象：只算断了，照常核完，不是“核到一半停了”。"""
+        for wrong in ([], ["s2"], {"id": "s2"}, 1, True):
+            with self.subTest(wrong=wrong):
+                result = self.check([external("s0", "superseded", "s1"), external("s1", "superseded", wrong),
+                                     external("s2", "in_force")])
+                self.assertEqual(len([p for p in result["problems"] if "来源 s0：" + CHAIN_PROBLEM in p]), 1)
+                self.assertEqual(result["sources"]["superseded"], 2)
+
+    def test_i1_work_grows_in_proportion(self):
+        def calls(n, last, step, reported):
+            sources = [external("s%d" % k, "superseded", "s%d" % (k + 1)) for k in range(n - 1)]
+            sources.append(external("s%d" % (n - 1), *last))
+            path, count = generate.write(self.dir, register_of(sources[::step])), [0]
+
+            def note(frame, event, arg):
+                count[0] += 1
+            sys.setprofile(note)
+            try:
+                result = CR.check(path)
+            finally:
+                sys.setprofile(None)
+            self.assertEqual(sum(CHAIN_PROBLEM in p for p in result["problems"]), reported(n))
+            return count[0]
+        for last, reported in ((("in_force",), lambda n: 0), (("superseded", "s0"), lambda n: n),   # 落得到、绕成圈
+                               (("superseded", "nope"), lambda n: n - 1)):   # 断了：最后一份报的是“不在 sources 里”
+            for step in (1, -1):   # 顺着登记、倒着登记
+                with self.subTest(last=last, step=step):
+                    self.assertLess(calls(3000, last, step, reported), 2.5 * calls(1500, last, step, reported))
+
 
 if __name__ == "__main__":
     unittest.main()
