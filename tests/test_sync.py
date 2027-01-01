@@ -37,7 +37,7 @@ class Sync(unittest.TestCase):
         proc = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--root", str(root or self.root)] + list(args),
                               capture_output=True)
         self.assertEqual(proc.stderr.decode("utf-8", "replace"), "")
-        return proc.returncode, proc.stdout.decode("utf-8")
+        return proc.returncode, proc.stdout.decode("utf-8").replace("\r\n", "\n")   # Windows 的管道里换行是 CRLF
 
     def read(self, name):
         return (self.root / name).read_bytes().decode("utf-8").replace("\r\n", "\n")
