@@ -38,6 +38,7 @@ import support  # noqa: E402
 
 CR = generate.load_script()
 SCRIPT = os.environ.get("RCC_SCRIPT") or str(support.SCRIPT)
+on_312 = unittest.expectedFailure if sys.version_info[:2] == (3, 12) else lambda test: test
 SEPARATORS = "\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
 
 
@@ -374,7 +375,7 @@ class KnownBugs(Base):
         """list --markdown 在标准输出关掉时直接写 None：AttributeError。别的命令没事（8934f2b 漏了这一处）。"""
         self.closed("list-markdown")
 
-    @(unittest.expectedFailure if sys.version_info[:2] == (3, 12) else lambda test: test)
+    @on_312
     def test_k3_deep_nesting_in_list(self):
         """note 嵌套 1100 层：Python 3.12 读得进来，list 按缩进写出去时递归太深，打出堆栈。"""
         text = json.dumps(small(items=[decided(note=0)])).replace('"note": 0', '"note": ' + "[" * 1100 + "]" * 1100)
@@ -393,6 +394,66 @@ class KnownBugs(Base):
             proc = subprocess.run(self.argv("list"), stdout=full, stderr=subprocess.PIPE)
         self.assertNotIn("Traceback", proc.stderr.decode("utf-8", "replace"))
         self.assertEqual(proc.returncode, 1)
+
+    @on_312
+    def test_k5_deep_nesting_in_collide(self):
+        """texts 的值嵌套 1100 层：和 k3 同一个原因，走的是 collide 那一路，只修 list 修不到。"""
+        text = json.dumps(small(texts={"t": 0})).replace('"t": 0', '"t": ' + "[" * 1100 + "]" * 1100)
+        path = support.write_text(self.dir / "deep.json", text)
+        proc = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "collide", "--register", str(path), "--texts-root",
+                               str(self.dir), "x"], capture_output=True)
+        self.assertEqual(proc.stderr.decode("utf-8", "replace"), "")
+        self.assertEqual(proc.returncode, 1)
+
+    @unittest.expectedFailure
+    def test_k6_a_word_with_a_line_break_looks_searched(self):
+        """查“一\\r”（从 CRLF 的词表里逐行取词就会这样）：永远查不到，却报 complete: true、退出码 0，像是查过没撞上。"""
+        path, codes = self.write(small()), []
+        for word in ("一\r", "一\n"):
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    codes.append(main("collide", "--register", path, "--texts-root", self.dir, word)[0])
+            except SystemExit as stop:   # 当作用法错误也行
+                codes.append(stop.code)
+        self.assertNotIn(0, codes)
+
+    @unittest.expectedFailure
+    def test_k7_a_chain_may_end_at_an_expired_rule(self):
+        """旧版被一份已过期限的临时规则取代：文档说要落到现行或待定的来源，过期的不算现行，check 却不提旧版。"""
+        base = dict(small()["sources"][0], external=True)
+        sources = [dict(base, id="old", status="superseded", superseded_by="tmp"),
+                   dict(base, id="tmp", expires="2026-01-01")]
+        result = CR.check(self.write(small(sources=sources)), self.dir, as_of="2026-06-01")
+        self.assertTrue([line for line in result["problems"] + result["warnings"] if "来源 old" in line])
+
+    @unittest.expectedFailure
+    def test_k8_a_bad_sha256_hides_behind_a_missing_file(self):
+        """sha256 写成 zz、文件又找不到：只报找不到文件，补上文件以后才报 sha256，要改两轮。"""
+        register = small()
+        register["sources"][0].update(file="rules/none.md", sha256="zz")
+        self.assertTrue([p for p in self.problems(register) if "64 位十六进制" in p])
+
+    @unittest.expectedFailure
+    def test_k9_a_key_on_the_wrong_side_is_ignored_silently(self):
+        """规则一边写了 line: 999（只有成果一边才读）：没有任何提醒，写的人会以为核过。"""
+        item = decided(sides=[{"source": "s", "where": "一", "line": 999}, {"source": "s", "where": "二"}])
+        result = CR.check(self.write(small(items=[item])), self.dir)
+        self.assertTrue([line for line in result["problems"] + result["warnings"] if "line" in line])
+
+    @unittest.expectedFailure
+    def test_k10_a_huge_integer_is_called_a_wrong_format(self):
+        """note 是 5000 位的整数，JSON 合法：报的是“格式不对”和 Python 的英文报错，不说是哪个文件、为什么。"""
+        text = json.dumps(small(note=0)).replace('"note": 0', '"note": ' + "9" * 5000)
+        path = support.write_text(self.dir / "huge.json", text)
+        self.assertNotIn("ValueError", "".join(CR.check(path, self.dir)["problems"]))
+
+    @(unittest.expectedFailure if sys.version_info[:2] == (3, 9) and not support.WINDOWS else lambda test: test)
+    def test_k11_a_usage_error_without_standard_error(self):
+        """标准错误关掉时命令写错：Python 3.9 上退出码是 1（说明里是“发现问题”），应当是 2。"""
+        if support.WINDOWS:
+            self.skipTest("用 POSIX 的 shell 关掉标准错误")
+        code = subprocess.run(["sh", "-c", 'exec "$@" 2>&-', "sh", sys.executable, "-I", "-B", SCRIPT, "bogus"]).returncode
+        self.assertEqual(code, 2)
 
 
 if __name__ == "__main__":

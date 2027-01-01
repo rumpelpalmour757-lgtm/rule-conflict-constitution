@@ -113,6 +113,8 @@ BLOCKERS = {
     "核对期间又推了提交": later(("head", "sha"), "other"),
     "核对期间 main 变了": later(("base", "sha"), "other"),
     "核对期间改回草稿": later(("draft",), True),
+    "核对期间来源换成别的仓库": later(("head", "repo", "full_name"), "evil/r"),
+    "核对期间分支改了名": later(("head", "ref"), "feature"),
     "核对期间关掉了": later(("state",), "closed"),
 }
 # 这些不影响合并。
@@ -138,7 +140,7 @@ class AutoMerge(unittest.TestCase):
         gh.chmod(0o755)
         self.script = "sleep() { :; }\n" + script()
 
-    def run_workflow(self, cases, drop=()):
+    def run_workflow(self, cases, drop=(), listed=None):
         """跑一遍，返回 (退出码, 合了哪几个 PR 的哪次提交)。drop 里的文件删掉，当作接口失败。"""
         fake = self.dir / "fake"
         shutil.rmtree(fake, ignore_errors=True)
@@ -146,7 +148,7 @@ class AutoMerge(unittest.TestCase):
 
         def put(name, value):
             (fake / name).write_text(json.dumps(value), encoding="utf-8")
-        put("pulls", [case["pr"] for case in cases])
+        put("pulls", listed or [case["pr"] for case in cases])
         for case in cases:
             pr = case["pr"]
             number, sha = pr["number"], pr["head"]["sha"]
@@ -181,6 +183,17 @@ class AutoMerge(unittest.TestCase):
         for number, name in enumerate(names, 1):
             with self.subTest(blocker=name):
                 self.assertIn("#%d 不合：" % number, self.log)
+
+    def test_forks_and_other_branches_are_never_merged(self):
+        """列表里就筛掉，不留日志；列表和详情对不上时（列表里像是自己的），详情那一关也要拦住。"""
+        for path, value in ((("head", "repo", "full_name"), "evil/r"), (("head", "ref"), "feature"),
+                            (("head", "ref"), "xclaude/a")):
+            with self.subTest(path=path, value=value):
+                case = good(7)
+                change(("pr",) + path, value)(case)
+                self.assertEqual(self.run_workflow([case]), (0, []), self.log)
+                self.assertEqual(self.run_workflow([case], listed=[good(7)["pr"]]), (0, []), self.log)
+                self.assertIn("#7 不合：", self.log)
 
     def test_harmless_differences_do_not(self):
         for name, apply in HARMLESS.items():
