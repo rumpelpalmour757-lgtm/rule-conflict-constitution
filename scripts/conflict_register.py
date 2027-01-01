@@ -39,7 +39,7 @@
      collide 每份登记的成果都读到了（有没有命中都是 0）。
   1  check 发现了问题；登记表找不到、不是 UTF-8、不是标准的 JSON 或格式不对；
      collide 有成果找不到、读不了，或登记表没列成果（结果里 complete 是 false）；
-     输出接到的命令（比如 head）提前关掉了管道，没有写完。
+     输出没有写完（接到的 head 这类命令提前关掉了管道，或者磁盘满了）。
   2  命令用法不对。
 
 它只核对登记表自己写的话和它点名的文件对不对得上。规则写得好不好、该不该留、
@@ -259,6 +259,8 @@ def load_register(path):
         raise Unreadable("登记表不是合法的 JSON（第 %d 行第 %d 列：%s）：%s" % (error.lineno, error.colno, error.msg, path))
     except RecursionError:
         raise Unreadable("登记表嵌套得太深，读不了：%s" % path)
+    except ValueError:   # 语法没错，只可能是整数太长：Python 默认不转 4300 位以上的整数
+        raise Unreadable("登记表里有位数太多的整数，读不了：%s" % path)
     why = not_standard(register)
     if why:
         raise Unreadable("登记表里%s：%s" % (why, path))
@@ -403,12 +405,14 @@ def _check(register_path, texts_root, as_of=None, today=None):
             continue
         location = register_path.parent / file_name
         kind, reason = path_kind(location)
-        if not need(kind == "file", missing_file("来源 %s" % sid, kind, reason, file_name, "登记表所在的目录")):
-            continue
-        try:
-            text = read_text(location)
-        except Unreadable as error:
-            problems.append("来源 %s：%s %s；另存为 UTF-8 再核" % (sid, file_name, error))
+        text = None
+        if need(kind == "file", missing_file("来源 %s" % sid, kind, reason, file_name, "登记表所在的目录")):
+            try:
+                text = read_text(location)
+            except Unreadable as error:
+                problems.append("来源 %s：%s %s；另存为 UTF-8 再核" % (sid, file_name, error))
+        if text is None:
+            need(pinned or not isinstance(registered, str), "来源 %s：sha256 必须是 64 位十六进制字符" % sid)
             continue
         source_text[sid] = original_part(text)
         actual = original_sha256(source_text[sid])
@@ -435,9 +439,12 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 and by_id[current].get("status") == "superseded":
             seen.add(current)
             current = by_id[current].get("superseded_by")
-        need(isinstance(current, str) and current in by_id and current not in seen
-             and by_id[current].get("status") != "superseded",
-             "来源 %s：superseded_by 顺着找下去，必须落到一个 in_force 或 pending 的来源" % sid)
+        if need(isinstance(current, str) and current in by_id and current not in seen
+                and by_id[current].get("status") != "superseded",
+                "来源 %s：superseded_by 顺着找下去，必须落到一个 in_force 或 pending 的来源" % sid) \
+                and current in expired_set:
+            warnings.append("来源 %s：superseded_by 顺着找下去落到 %s，它已过临时期限（%s），不算现行规则；"
+                            "请确认现在该用哪一份" % (sid, current, by_id[current]["expires"]))
 
     # --- texts：已采纳的成果（不写、写 null 都算空）
     texts = register.get("texts")
@@ -517,6 +524,8 @@ def _check(register_path, texts_root, as_of=None, today=None):
                     if sid in dated_set:
                         cited_dated[sid] = True
                 need(text_of(side.get("where")), label + " 要写 where（来源里的哪一节、哪一条）")
+                if side.get("line") is not None:
+                    warnings.append(label + "：line 只写在成果一边（text），规则一边的不核")
                 strength = side.get("strength")
                 need(strength is None or (isinstance(strength, str) and strength in STRENGTHS),
                      label + "：strength 只能是 must（必须）或 should（建议），现在是 %s"
@@ -534,6 +543,8 @@ def _check(register_path, texts_root, as_of=None, today=None):
                 tid = side["text"]
                 known = isinstance(tid, str) and tid in known_texts
                 need(known, label + " 引了不存在的成果 %s" % shown(tid))
+                if side.get("where") is not None:
+                    warnings.append(label + "：where 只写在规则一边（source），成果一边的不核")
                 need(side.get("strength") is None, label + "：strength 只写在规则一边（source），成果一边（text）不写")
                 line = side.get("line")
                 line_ok = need(type(line) is int and line >= 1, label + "：line 必须是正整数（从 1 数起）")
@@ -579,8 +590,11 @@ def _check(register_path, texts_root, as_of=None, today=None):
             need(text_of(item.get("resolution")), "条目 %s 是 closed，要写 resolution：为什么关掉" % iid)
             if decided is not None:   # closed 可以不写谁定的；写了就照 decided 的规矩核
                 check_decided_by(iid, decided, kind, need, warnings)
-        if status == "decided" and isinstance(decided, dict) and decided.get("who") == "ai" \
-                and valid_iso_date(decided.get("when")):
+        by_ai = status == "decided" and isinstance(decided, dict) and decided.get("who") == "ai"
+        if by_ai and cited_dated and text_of(decided.get("when")) and not valid_iso_date(decided["when"]):
+            warnings.append("条目 %s：decided_by.when 写的是 %s，不是 YYYY-MM-DD 格式的合法公历日期，"
+                            "决定日期是不是晚于所引临时规则的期限没有核" % (iid, decided["when"]))
+        elif by_ai and valid_iso_date(decided.get("when")):
             # AI 定的条目，决定的日期晚于所引临时规则的期限：只比这两个写在登记表里的日期，和核对基准日无关。
             # 程序看不出那条规则在决定里是赢是输，所以只提醒复核。委托人定的不提醒；
             # 关掉的条目（closed）不再据哪条规则办事，也不提醒（规则过期了把条目关掉，正是该做的）。
@@ -818,10 +832,10 @@ def collide(register_path, texts_root, words, ignore_case=False):
                 start = whole.rfind("\n", 0, at) + 1
                 end = whole.find("\n", at)
                 end = len(whole) if end < 0 else end
-                line, folded_at = lines[number - 1], at - start
-                if end - start != len(line):
-                    folded_at = original_index(line, folded_at)
-                hits[word].append({"text": tid, "line": number, "snippet": snippet(line, folded_at, len(word))})
+                line, first, last = lines[number - 1], at - start, at - start + len(needle) - 1
+                if end - start != len(line):   # 折叠改变了长度：头尾都换回原行里的位置
+                    first, last = original_index(line, first), original_index(line, last)
+                hits[word].append({"text": tid, "line": number, "snippet": snippet(line, first, last - first + 1)})
                 counted = start
                 at = whole.find(needle, end + 1) if end < len(whole) else -1
     result["complete"] = not result["missing_texts"] and not result["unreadable_texts"]
@@ -838,14 +852,33 @@ def utf8_stdio():
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
-def dump(value):
-    print(json.dumps(value, ensure_ascii=False, indent=1))
+def as_json(value):
+    return json.dumps(value, ensure_ascii=False, indent=1) + "\n"
+
+
+def emit(text):
+    print(text, end="")   # 没有标准输出时（sys.stdout 是 None）print 什么也不做
+
+
+def wrong_shape(error):
+    """list、collide 遇到没料到的形状时的一句话。"""
+    if isinstance(error, RecursionError):
+        return "登记表嵌套得太深，列不出来"
+    return "登记表的格式不对（%s: %s）；先运行 check 看具体问题" % (type(error).__name__, error)
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        try:
+            super().error(message)
+        except OSError:   # 标准错误写不进去：话说不出来，退出码还是 2（Python 3.9）
+            raise SystemExit(2)
 
 
 def main(argv=None, today=None):
     """today 只给测试用：没给 --as-of 时拿它当“今天”；平时不传，取本机日期。"""
     utf8_stdio()
-    parser = argparse.ArgumentParser(prog="conflict_register.py", description=__doc__,
+    parser = Parser(prog="conflict_register.py", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True, metavar="{check,list,collide}")
     p_check = commands.add_parser("check", help="核对登记表的结构、来源版本和哈希、证据的原句和行号")
@@ -871,50 +904,67 @@ def main(argv=None, today=None):
         if args.as_of is not None and not valid_iso_date(args.as_of):
             p_check.error("--as-of 必须是 YYYY-MM-DD 格式的合法公历日期")
         result = check(args.register, args.texts_root, as_of=args.as_of, today=today)
-        dump(result)
+        emit(as_json(result))
         return 0 if result["status"] == "OK" else 1
     if args.command == "list":
         try:
             result = listing(args.register, args.status, args.markdown)
+            text, code = result if args.markdown else as_json(result), 0
         except Unreadable as error:
-            dump({"status": "FAIL", "problems": [str(error)]})
-            return 1
+            text, code = as_json({"status": "FAIL", "problems": [str(error)]}), 1
         except SHAPE_ERRORS as error:
-            dump({"status": "FAIL", "problems": ["登记表的格式不对（%s: %s）；先运行 check 看具体问题"
-                                                 % (type(error).__name__, error)]})
-            return 1
-        if args.markdown:
-            sys.stdout.write(result)
-        else:
-            dump(result)
-        return 0
+            text, code = as_json({"status": "FAIL", "problems": [wrong_shape(error)]}), 1
+        emit(text)
+        return code
     if any(not word.strip() for word in args.words):
         p_collide.error("要查的词不能是空的")
+    if any("\n" in word or "\r" in word for word in args.words):
+        p_collide.error("要查的词里不能有换行（CR、LF）：按行找，这样的词一处也查不到；"
+                        "从 Windows 的词表里逐行取词的，先去掉行尾的 CR")
     if not all(encodable(word) for word in args.words):
         p_collide.error("要查的词里有不能按 UTF-8 解的字节；把终端或脚本的编码改成 UTF-8 再查")
     try:
         result = collide(args.register, args.texts_root, args.words, args.ignore_case)
+        text, code = as_json(result), 0 if result["complete"] else 1
     except SHAPE_ERRORS as error:
-        result = {"complete": False, "error": "登记表的格式不对（%s: %s）；先运行 check 看具体问题"
-                                              % (type(error).__name__, error)}
-    dump(result)
-    return 0 if result["complete"] else 1
+        text, code = as_json({"complete": False, "error": wrong_shape(error)}), 1
+    emit(text)
+    return code
+
+
+def flushed(stream):
+    """把缓冲区写出去。写不出去就把这个流接到空设备（免得退出时 Python 再写一次，打出堆栈），返回原因；没事返回 None。"""
+    try:
+        if stream is not None:   # 被关掉时（pythonw、2>&-）Python 给的是 None
+            stream.flush()
+        return None
+    except OSError as error:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+        return error
 
 
 def run():
-    """跑 main；输出接到 head 这类提前关掉管道的命令时安静地退出 1，不打出 Python 的出错堆栈。"""
+    """跑 main。输出写不出去（管道提前关掉、磁盘满）时退出 1，不打出 Python 的出错堆栈；
+    管道关掉是 head 这类命令的正常用法，不说话，别的说一句原因。"""
+    if sys.stderr is None:   # Python 3.9 的 argparse 要往这里写，没有就出错
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    failed = None
     try:
-        try:
-            code = main()
-        except SystemExit as stop:  # argparse 打完 --help 或用法错误时这样退出
-            code = stop.code
-        if sys.stdout is not None:  # 没有标准输出时（pythonw、标准输出被关掉）Python 给的是 None
-            sys.stdout.flush()
-        return code
-    except BrokenPipeError:
-        # 退出时 Python 还会再写一次缓冲区，先把标准输出接到空设备。
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-        return 1
+        code = main()
+    except SystemExit as stop:  # argparse 打完 --help 或用法错误时这样退出
+        code = stop.code
+    except OSError as error:   # 读文件的错 main 里都接住了，到这里的只有写输出的
+        code, failed = 1, error
+    failed = flushed(sys.stdout) or failed
+    if failed is not None and code != 2:
+        code = 1
+        if not isinstance(failed, BrokenPipeError):
+            try:
+                print("输出没有写完：%s" % (failed.strerror or failed), file=sys.stderr)
+            except OSError:
+                pass
+    flushed(sys.stderr)
+    return code
 
 
 if __name__ == "__main__":

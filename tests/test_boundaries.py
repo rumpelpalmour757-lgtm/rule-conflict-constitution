@@ -14,8 +14,8 @@
   B12 输出：标准输出关掉、管道提前断开时不打堆栈。
   B13 来源的 status 写错（任何 JSON 值），只报这一处，不顺带猜“只引了被取代的来源”（9bc75e6 的推广）。
 
-KnownBugs 里的几项现在不成立，是查出来还没有修的 bug。各有一个最小例子，标成“预期失败”：输出里看得见，
-修好以后会变成“意外成功”让全套测试失败，提醒把标记去掉。
+FoundBugs 里的 k1–k12 是阶段性搜查时找到、后来修好的 bug，各留一个最小例子；换回修以前的脚本都会失败
+（k3、k5 要在 Python 3.12 上，k11 要在 3.9 上）。
 """
 
 import calendar
@@ -38,7 +38,6 @@ import support  # noqa: E402
 
 CR = generate.load_script()
 SCRIPT = os.environ.get("RCC_SCRIPT") or str(support.SCRIPT)
-on_312 = unittest.expectedFailure if sys.version_info[:2] == (3, 12) else lambda test: test
 SEPARATORS = "\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
 
 
@@ -331,6 +330,20 @@ class Evidence(Base):
             self.assertIn(word, hit["snippet"], "seed %d" % seed)
             self.assertLessEqual(len(hit["snippet"]), 80 + len(word) + 2, "seed %d" % seed)
 
+    def test_b11_the_same_when_case_is_ignored(self):
+        """k1 的推广：行里写的是要查的词的另一种大小写，长度可能不同，片段里也要有完整的一处。"""
+        for seed, rng in generate.cases("long-folded-lines"):
+            word, line = self.long_line(rng, True)
+            word *= rng.randint(1, 30)
+            fill = line[:rng.randint(0, 150)]
+            written = rng.choice((word.upper(), word.lower(), word.casefold(), word))
+            if word.casefold() not in written.casefold():
+                continue   # İ 这类字改了大小写就不是同一个折叠结果
+            support.write_text(self.dir / "texts/t.md", fill + written + fill + "\n")
+            hit, = CR.collide(self.write(small()), self.dir, [word], True)["words"][word]
+            self.assertIn(word.casefold(), hit["snippet"].casefold(), "seed %d" % seed)
+            self.assertLessEqual(len(hit["snippet"]), 80 + len(word.casefold()) + 2, "seed %d" % seed)
+
     def test_b11_the_place_of_a_folded_match_is_right(self):
         """casefold 会改变长度；换算回去的位置正好是折叠后那个字所在的原字。"""
         for seed, rng in generate.cases("folded-index"):
@@ -354,15 +367,13 @@ class Output(Base):
 
     def test_b12_no_standard_output(self):
         for name in self.COMMANDS:
-            if name != "list-markdown":   # 见 KnownBugs
-                with self.subTest(command=name):
-                    self.closed(name)
+            with self.subTest(command=name):
+                self.closed(name)
 
 
-class KnownBugs(Base):
-    """查出来还没有修的。每项是一个最小例子。"""
+class FoundBugs(Base):
+    """每项是一个最小例子，说明写的是修以前的样子。"""
 
-    @unittest.expectedFailure
     def test_k1_ignore_case_snippet_can_cut_the_word(self):
         """查 ﬃ×21（21 个字），行里写的是 FFI×21（63 个字）：片段按查的词的长度截，只留 61 个字，词被截断。"""
         word, line = "ﬃ" * 21, "字" * 100 + "FFI" * 21 + "字" * 100
@@ -370,12 +381,10 @@ class KnownBugs(Base):
         hit, = CR.collide(self.write(small()), self.dir, [word], True)["words"][word]
         self.assertIn(word.casefold(), hit["snippet"].casefold())
 
-    @unittest.expectedFailure
     def test_k2_markdown_list_without_standard_output(self):
         """list --markdown 在标准输出关掉时直接写 None：AttributeError。别的命令没事（8934f2b 漏了这一处）。"""
         self.closed("list-markdown")
 
-    @on_312
     def test_k3_deep_nesting_in_list(self):
         """note 嵌套 1100 层：Python 3.12 读得进来，list 按缩进写出去时递归太深，打出堆栈。"""
         text = json.dumps(small(items=[decided(note=0)])).replace('"note": 0', '"note": ' + "[" * 1100 + "]" * 1100)
@@ -385,7 +394,6 @@ class KnownBugs(Base):
         self.assertEqual(proc.stderr.decode("utf-8", "replace"), "")
         self.assertIn(proc.returncode, (0, 1))
 
-    @unittest.expectedFailure
     def test_k4_disk_full(self):
         """写不进去（磁盘满）：打出堆栈，退出码 120，不在说明写的 0、1、2 里。"""
         if not os.path.exists("/dev/full"):
@@ -395,7 +403,6 @@ class KnownBugs(Base):
         self.assertNotIn("Traceback", proc.stderr.decode("utf-8", "replace"))
         self.assertEqual(proc.returncode, 1)
 
-    @on_312
     def test_k5_deep_nesting_in_collide(self):
         """texts 的值嵌套 1100 层：和 k3 同一个原因，走的是 collide 那一路，只修 list 修不到。"""
         text = json.dumps(small(texts={"t": 0})).replace('"t": 0', '"t": ' + "[" * 1100 + "]" * 1100)
@@ -405,7 +412,6 @@ class KnownBugs(Base):
         self.assertEqual(proc.stderr.decode("utf-8", "replace"), "")
         self.assertEqual(proc.returncode, 1)
 
-    @unittest.expectedFailure
     def test_k6_a_word_with_a_line_break_looks_searched(self):
         """查“一\\r”（从 CRLF 的词表里逐行取词就会这样）：永远查不到，却报 complete: true、退出码 0，像是查过没撞上。"""
         path, codes = self.write(small()), []
@@ -415,45 +421,80 @@ class KnownBugs(Base):
                     codes.append(main("collide", "--register", path, "--texts-root", self.dir, word)[0])
             except SystemExit as stop:   # 当作用法错误也行
                 codes.append(stop.code)
-        self.assertNotIn(0, codes)
+        self.assertEqual(codes, [2, 2])
 
-    @unittest.expectedFailure
     def test_k7_a_chain_may_end_at_an_expired_rule(self):
         """旧版被一份已过期限的临时规则取代：文档说要落到现行或待定的来源，过期的不算现行，check 却不提旧版。"""
         base = dict(small()["sources"][0], external=True)
         sources = [dict(base, id="old", status="superseded", superseded_by="tmp"),
                    dict(base, id="tmp", expires="2026-01-01")]
         result = CR.check(self.write(small(sources=sources)), self.dir, as_of="2026-06-01")
-        self.assertTrue([line for line in result["problems"] + result["warnings"] if "来源 old" in line])
+        self.assertEqual(result["problems"], [])   # 只提醒，不算错
+        self.assertEqual(len([line for line in result["warnings"] if "来源 old" in line and "落到 tmp" in line]), 1)
+        self.assertFalse([line for line in CR.check(self.write(small(sources=sources)), self.dir, as_of="2026-01-01")
+                          ["warnings"] if "来源 old" in line])   # 期限当天还没过期
 
-    @unittest.expectedFailure
     def test_k8_a_bad_sha256_hides_behind_a_missing_file(self):
         """sha256 写成 zz、文件又找不到：只报找不到文件，补上文件以后才报 sha256，要改两轮。"""
         register = small()
         register["sources"][0].update(file="rules/none.md", sha256="zz")
         self.assertTrue([p for p in self.problems(register) if "64 位十六进制" in p])
 
-    @unittest.expectedFailure
     def test_k9_a_key_on_the_wrong_side_is_ignored_silently(self):
         """规则一边写了 line: 999（只有成果一边才读）：没有任何提醒，写的人会以为核过。"""
         item = decided(sides=[{"source": "s", "where": "一", "line": 999}, {"source": "s", "where": "二"}])
         result = CR.check(self.write(small(items=[item])), self.dir)
-        self.assertTrue([line for line in result["problems"] + result["warnings"] if "line" in line])
+        self.assertEqual(len([line for line in result["warnings"] if "line 只写在成果一边" in line]), 1)
+        item = decided(sides=[{"source": "s", "where": "一"}, {"text": "t", "line": 1, "quote": "一", "where": "二"}])
+        result = CR.check(self.write(small(items=[item])), self.dir)
+        self.assertEqual(len([line for line in result["warnings"] if "where 只写在规则一边" in line]), 1)
 
-    @unittest.expectedFailure
     def test_k10_a_huge_integer_is_called_a_wrong_format(self):
         """note 是 5000 位的整数，JSON 合法：报的是“格式不对”和 Python 的英文报错，不说是哪个文件、为什么。"""
         text = json.dumps(small(note=0)).replace('"note": 0', '"note": ' + "9" * 5000)
         path = support.write_text(self.dir / "huge.json", text)
-        self.assertNotIn("ValueError", "".join(CR.check(path, self.dir)["problems"]))
+        if not hasattr(sys, "set_int_max_str_digits"):
+            self.skipTest("这一版 Python 不限整数的位数")
+        problem, = CR.check(path, self.dir)["problems"]
+        self.assertIn("位数太多的整数", problem)
+        self.assertIn(str(path), problem)
 
-    @(unittest.expectedFailure if sys.version_info[:2] == (3, 9) and not support.WINDOWS else lambda test: test)
     def test_k11_a_usage_error_without_standard_error(self):
         """标准错误关掉时命令写错：Python 3.9 上退出码是 1（说明里是“发现问题”），应当是 2。"""
         if support.WINDOWS:
             self.skipTest("用 POSIX 的 shell 关掉标准错误")
         code = subprocess.run(["sh", "-c", 'exec "$@" 2>&-', "sh", sys.executable, "-I", "-B", SCRIPT, "bogus"]).returncode
         self.assertEqual(code, 2)
+
+    def test_k11_standard_error_full(self):
+        """标准错误写不进去（磁盘满）：用法错误退出 120，应当是 2。"""
+        if not os.path.exists("/dev/full"):
+            self.skipTest("没有 /dev/full")
+        with open("/dev/full", "wb") as full:
+            for argv, want in ((["bogus"], 2), (["list", str(self.dir / "none.json")], 1)):
+                code = subprocess.run([sys.executable, "-I", "-B", SCRIPT] + argv, stdout=full, stderr=full).returncode
+                self.assertEqual(code, want, argv)
+
+    def test_k12_a_malformed_decision_date_is_not_skipped_silently(self):
+        """AI 的决定日期写成 2026-6-9：晚于期限的提醒不声不响地没了。委托人定的、没引临时规则的不提醒。"""
+        register = small()
+        register["sources"][0]["expires"] = "2026-06-01"
+
+        def reminders(when, **changes):
+            item = decided(**changes)
+            item["decided_by"]["when"] = when
+            result = CR.check(self.write(dict(register, items=[item])), self.dir, as_of="2026-01-01")
+            self.assertEqual(result["problems"], [])
+            return [line for line in result["warnings"] if "条目 C" in line]
+        for when in ("2026-6-9", "六月九日", "2026-02-30", "2026-06-09 "):
+            self.assertEqual(len(reminders(when)), 1, when)
+            self.assertIn("没有核", reminders(when)[0])
+            self.assertEqual(reminders(when, status="closed"), [])
+            self.assertEqual(reminders(when, decided_by={"who": "principal", "words": "好。", "source": "邮件"}), [])
+        self.assertIn("晚于", reminders("2026-06-09")[0])
+        self.assertEqual(reminders("2026-06-01"), [])
+        del register["sources"][0]["expires"]
+        self.assertEqual(reminders("2026-6-9"), [])
 
 
 if __name__ == "__main__":
