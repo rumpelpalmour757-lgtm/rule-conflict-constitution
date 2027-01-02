@@ -62,7 +62,7 @@ EMBEDDED = (("CARD_TEXT_ZH", "CARD.md"), ("CARD_TEXT_EN", "en/CARD.md"),
 # 自动改的地方：文件、带 {…} 的前后文字。
 AUTO = (
     ("CARD.md", "# AI 协作宪法：一页卡片（{version}）"),
-    ("CARD.md", "\n{date} 版的摘要，"),
+    ("CARD.md", "\n{date} 版摘要，"),
     ("en/CARD.md", "One-Page Card ({version})"),
     ("en/CARD.md", "Summary of {version} ({date}) with"),
     ("CONSTITUTION.md", "写明改写自本宪法 {version}（"),
